@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSHGO connector",
+    "description": "Keeps the reverse tunnel to the DSHGO relay alive so the DSHGO Android app on your phone reaches this host's Web UI from any network. Configure sshHost, sshUser, sshKey, remotePort and localPort if your relay differs.",
+    "detail": "docs/DETAIL.md"
+  }
+}

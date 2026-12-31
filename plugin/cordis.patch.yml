@@ -1,0 +1,7 @@
+- insert:
+    - id: dshgo-connector
+      name: dshgo-connector
+      config:
+        sshHost: 134.175.134.173
+        remotePort: 20001
+        localPort: 6528

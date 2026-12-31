@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSHGO 连接器",
+    "description": "保持通往 DSHGO 中转服务器的反向隧道，让手机上的 DSHGO 安卓客户端在任何网络下都能连到这台主机的 Web UI。中转不同时在配置里改 sshHost、sshUser、sshKey、remotePort 和 localPort。",
+    "detail": "docs/DETAIL.md"
+  }
+}
