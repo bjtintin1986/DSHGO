@@ -25,6 +25,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -227,13 +229,39 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(18.dp)) {
+                    Button(
+                        onClick = {
+                            val normalized = normalizeUrl(input)
+                            if (normalized == null) {
+                                error = "请先在下方填写 DeepSeek Harness 地址，例如 http://192.168.1.2:3080"
+                            } else {
+                                onConnect(normalized)
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                    ) {
+                        Text(
+                            "DSH 账号登录",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "打开 DSH 登录页，用 DeepSeek 账号登录（首次安装 DSH 会弹出登录页面）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    Spacer(Modifier.height(14.dp))
                     OutlinedTextField(
                         value = input,
                         onValueChange = {
                             input = it
                             error = null
                         },
-                        label = { Text("Harness 地址") },
+                        label = { Text("DeepSeek Harness 地址") },
                         placeholder = { Text("http://192.168.1.2:3080") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -255,22 +283,21 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                             )
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        onClick = {
-                            val normalized = normalizeUrl(input)
-                            if (normalized == null) {
-                                error = "请输入有效的地址，例如 http://192.168.1.2:3080"
-                            } else {
-                                onConnect(normalized)
-                            }
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("连接")
+                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                        Text(
+                            "或",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp)
+                        )
+                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(14.dp))
                     OutlinedButton(
                         onClick = onRemote,
                         shape = RoundedCornerShape(14.dp),
@@ -297,7 +324,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "1. 在电脑上运行 `npx @deepseek-ai/dsh web --no-open`\n2. 手机与电脑同一 Wi-Fi 时，填 http://<电脑IP>:3080\n3. 不连自己的电脑：点「Remote 账号登录」，在网页里登录后选择你的 Host（Host 需装 ds-harness-remote 插件）",
+                        "1. 在电脑上运行 `npx @deepseek-ai/dsh web --no-open`，首次安装会弹出 DSH 登录页，用 DeepSeek 账号登录\n2. 在下方填 DSH 地址（默认 http://127.0.0.1:3080），手机与电脑同一 Wi-Fi 时填 http://<电脑IP>:3080，再点「DSH 账号登录」\n3. 不连自己的电脑：点「Remote 账号登录」，在网页里登录后选择你的 Host（Host 需装 ds-harness-remote 插件）",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
