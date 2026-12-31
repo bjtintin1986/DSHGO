@@ -11,7 +11,7 @@
 > 支持**自定义 Harness 地址**、**本机/局域网/隧道连接**、**返回/前进/刷新**、**文件选择上传**。
 
 ```
-[DSHGO]   com.dsh.android · v1.0.0
+[DSHGO]   com.dsh.android · v1.1.0
 [DSH]     npx @deepseek-ai/dsh web --no-open → http://127.0.0.1:3080
 ```
 
@@ -46,14 +46,15 @@ App 会记住上次的连接地址，下次打开直达工作界面。
 | --- | --- |
 | 应用名 | DSHGO |
 | 包名 | `com.dsh.android` |
-| 版本 | v1.0.0 |
+| 版本 | v1.1.0 |
 | 平台 | Android 8.0+（minSdk 26，targetSdk 34） |
 | 语言/框架 | Kotlin 1.9.24 · Jetpack Compose（Material 3） · Android WebView |
-| 连接方式 | 自定义 Web UI 地址（默认 `http://<主机>:3080`） |
+| 连接方式 | 自定义 Web UI 地址（默认 `http://<主机>:3080`）或 dmirror Remote 账号登录（`https://dsh.r2049.cn`） |
 
 ## 三、核心能力
 
 - **一键连接**：输入 DSH Web UI 地址 → 自动补全 `http://` → 进入工作界面
+- **Remote 账号登录**：不连自己的电脑时，点「Remote 账号登录」打开 `dsh.r2049.cn`，登录同一账号后选择在线 Host 即可远程使用
 - **原生体验**：沉浸式状态栏、深/浅色主题跟随系统、返回键优先 WebView 历史
 - **文件上传**：支持 Harness Web UI 中的 `<input type=file>` 选择图片/文件上传
 - **连接容错**：地址无法访问时给出错误页，可一键重试或修改地址

@@ -128,6 +128,8 @@ internal fun DshTheme(content: @Composable () -> Unit) {
     )
 }
 
+internal const val REMOTE_URL = "https://dsh.r2049.cn"
+
 internal fun normalizeUrl(raw: String): String? {
     var s = raw.trim()
     if (s.isEmpty()) return null
@@ -151,11 +153,19 @@ private fun DshApp() {
     DshTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (!connected) {
-                SetupScreen(initialUrl = url, onConnect = { u ->
-                    prefs.edit().putString("server_url", u).apply()
-                    url = u
-                    connected = true
-                })
+                SetupScreen(
+                    initialUrl = url,
+                    onConnect = { u ->
+                        prefs.edit().putString("server_url", u).apply()
+                        url = u
+                        connected = true
+                    },
+                    onRemote = {
+                        prefs.edit().putString("server_url", REMOTE_URL).apply()
+                        url = REMOTE_URL
+                        connected = true
+                    }
+                )
             } else {
                 BrowserScreen(url = url, onChangeServer = {
                     prefs.edit().remove("server_url").apply()
@@ -167,7 +177,7 @@ private fun DshApp() {
 }
 
 @Composable
-internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit) {
+internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemote: () -> Unit = {}) {
     var input by rememberSaveable { mutableStateOf(initialUrl) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -260,6 +270,14 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit) {
                     ) {
                         Text("连接")
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onRemote,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                    ) {
+                        Text("Remote 账号登录（dsh.r2049.cn）")
+                    }
                 }
             }
 
@@ -279,7 +297,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit) {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "1. 在电脑上运行 `npx @deepseek-ai/dsh web --no-open`\n2. 手机与电脑同一 Wi-Fi 时，填 http://<电脑IP>:3080\n3. 远程使用时，填隧道 / Remote 地址即可",
+                        "1. 在电脑上运行 `npx @deepseek-ai/dsh web --no-open`\n2. 手机与电脑同一 Wi-Fi 时，填 http://<电脑IP>:3080\n3. 不连自己的电脑：点「Remote 账号登录」，在网页里登录后选择你的 Host（Host 需装 ds-harness-remote 插件）",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
