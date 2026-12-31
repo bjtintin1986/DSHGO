@@ -132,6 +132,7 @@ internal fun DshTheme(content: @Composable () -> Unit) {
 
 internal const val REMOTE_URL = "https://dsh.r2049.cn"
 internal const val DEEPSEEK_LOGIN_URL = "https://platform.deepseek.com/sign_in"
+internal const val DEFAULT_DSH_URL = "http://100.121.82.78:3080"
 
 private const val CARET_FIX_JS = "(function(){if(window.__dshCaretFix)return;window.__dshCaretFix=1;document.addEventListener('input',function(e){var t=e.target;if(!t||!t.tagName)return;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;try{if(t.selectionStart===0&&t.value&&t.value.length>0){t.setSelectionRange(t.value.length,t.value.length);}}catch(err){}},true);})();"
 
@@ -236,7 +237,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                         onClick = {
                             val normalized = normalizeUrl(input)
                             error = null
-                            onConnect(normalized ?: DEEPSEEK_LOGIN_URL)
+                            onConnect(normalized ?: DEFAULT_DSH_URL)
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -249,7 +250,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "用 DeepSeek 账号登录：填了地址就打开 DSH 登录页，没填就直接打开 DeepSeek 账号登录页",
+                        "打开 DSH 主机登录页：填了地址就用该地址，没填则连接默认主机（Tailscale 直连的电脑 DSH）",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp)
