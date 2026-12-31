@@ -8,10 +8,10 @@
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey.svg)](#)
 
 > DeepSeek Harness 的安卓客户端：在手机上打开你电脑/服务器上运行的 DSH Web UI。
-> 支持**自定义 Harness 地址**、**本机/局域网/隧道连接**、**返回/前进/刷新**、**文件选择上传**。
+> 支持**DSH 账号登录**（DeepSeek 账号登录页）、**自定义 Harness 地址**、**Remote 账号登录（dsh.r2049.cn）**、**返回/前进/刷新**、**文件选择上传**，横屏竖屏自适应。
 
 ```
-[DSHGO]   com.dsh.android · v1.1.0
+[DSHGO]   com.dsh.android · v1.2.3
 [DSH]     npx @deepseek-ai/dsh web --no-open → http://127.0.0.1:3080
 ```
 
@@ -103,7 +103,7 @@ app/src/main/java/com/dsh/android/
 
 ## 七、许可证
 
-本项目采用 **GPL-3.0-or-later / Apache 2.0 / MIT** 三重许可，你可任选其一遵守：
+本项目采用 **GPL-3.0-or-later / Apache-2.0 / MIT** 三重许可，三项许可同时适用、必须同时遵守（不是任选其一）：
 
 - [GNU General Public License v3.0 or later (GPL-3.0-or-later)](LICENSE-GPLv3)
 - [Apache License 2.0](LICENSE-APACHE)

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.ViewGroup
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -133,6 +132,8 @@ internal fun DshTheme(content: @Composable () -> Unit) {
 
 internal const val REMOTE_URL = "https://dsh.r2049.cn"
 internal const val DEEPSEEK_LOGIN_URL = "https://platform.deepseek.com/sign_in"
+
+private const val CARET_FIX_JS = "(function(){if(window.__dshCaretFix)return;window.__dshCaretFix=1;document.addEventListener('input',function(e){var t=e.target;if(!t||!t.tagName)return;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;try{if(t.selectionStart===0&&t.value&&t.value.length>0){t.setSelectionRange(t.value.length,t.value.length);}}catch(err){}},true);})();"
 
 internal fun normalizeUrl(raw: String): String? {
     var s = raw.trim()
@@ -415,10 +416,6 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 factory = { context ->
                     WebView(context).apply {
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
@@ -439,6 +436,7 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                                 if (!t.isNullOrBlank()) title = t
                                 isLoading = false
                                 error = null
+                                view?.evaluateJavascript(CARET_FIX_JS, null)
                             }
                             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceError?) {
                                 if (request?.isForMainFrame == true) {
