@@ -1,89 +1,188 @@
-# DSHGO · DeepSeek Harness 安卓客户端
+# DSHGO · DeepSeek Harness 安卓客户端 & 宿主插件
 
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE-GPLv3)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE-APACHE)
-[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE-MIT)
+[![Release](https://img.shields.io/badge/release-v1.3.3-blue.svg)](https://github.com/bjtintin1986/DSHGO/releases)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later%20%7C%20Apache--2.0%20%7C%20MIT-blue.svg)](LICENSE-GPLv3)
+[![DSH](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE.svg)](https://platform.deepseek.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7F52FF.svg)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material3-4285F4.svg)](https://developer.android.com/jetpack/compose)
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey.svg)](#)
 
-> DeepSeek Harness 的安卓客户端 + 电脑端 DSH 宿主插件，**一套程序两半**：手机端 `app/`（DSHGO APK）和电脑端 `dshgo-connector/`（DeepSeek Harness 插件），同仓库发布、同版本号。
-> 在手机上打开你电脑/服务器上运行的 DSH Web UI。
-> 支持**一键登录云端 DSH**、**自定义局域网地址**、**返回/前进/刷新**、**文件选择上传**，横屏竖屏自适应，全新自绘矢量图标。
+> DeepSeek Harness（dsh）的安卓客户端 + 电脑端宿主插件，**一套程序两半**：
+> 手机端 `app/`（DSHGO APK）与电脑端 `dshgo-connector/`（DeepSeek Harness 插件），同仓库发布、同版本号。
+> 支持**一键登录云端 DSH**、**自定义局域网地址**、**会话消息推送通知**、**文件选择上传**、横竖屏自适应与**全新自绘矢量图标**。
 
 ```
 [DSHGO]   com.dsh.android · v1.3.3
-[DSH]     npx @deepseek-ai/dsh web --no-open → http://127.0.0.1:3080
+[DSH]     DSH Web UI  · 127.0.0.1:6528
+[Plugin]  dshgo-connector 1.3.3 → 反向隧道 20001 → 中继 → 手机
 ```
 
 ---
 
 ## 目录
 
-- [一、这是什么](#一这是什么)
-- [二、软件介绍](#二软件介绍)
-- [三、核心能力](#三核心能力)
-- [四、界面预览](#四界面预览)
-- [五、安装与使用](#五安装与使用)
-- [六、构建](#六构建)
-- [七、许可证](#七许可证)
-- [八、免责声明](#八免责声明)
+- [一、直接下载](#一直接下载)
+- [二、这是什么](#二这是什么)
+- [三、软件介绍](#三软件介绍)
+- [四、核心能力](#四核心能力)
+- [五、界面预览](#五界面预览)
+- [六、架构与原理](#六架构与原理)
+- [七、安装](#七安装)
+- [八、快速开始](#八快速开始)
+- [九、DSH 端插件 dshgo-connector](#九dsh-端插件-dshgo-connector)
+- [十、配置说明](#十配置说明)
+- [十一、中继与口令门](#十一中继与口令门)
+- [十二、开发与构建](#十二开发与构建)
+- [十三、更新日志](#十三更新日志)
+- [十四、许可](#十四许可)
+- [十五、免责声明](#十五免责声明)
 
 ---
 
-## 一、这是什么
+## 一、直接下载
 
-DSHGO 是 **DeepSeek Harness（dsh）的安卓客户端**。它把 DeepSeek Harness 自带的 Web UI 装进一个原生安卓外壳里，让你在手机上直接使用电脑或服务器上的 Harness：
+**发布页**：<https://github.com/bjtintin1986/DSHGO/releases/tag/v1.3.3>
 
-- 电脑端执行 `npx @deepseek-ai/dsh web --no-open` 启动 DSH Web UI
-- 手机与电脑处于同一局域网时，填入 `http://<电脑IP>:3080`
-- 使用隧道 / Remote 时，填入对应的转发地址
+| 文件 | 说明 |
+|---|---|
+| `dshgo-1.3.3.apk` | 安卓客户端安装包（8.3 MB，Android 8.0+，debug 签名可直接装） |
+| `dshgo-connector-1.3.3.tgz` | DeepSeek Harness 宿主插件安装包（5.6 KB，含 `index.js`、`cordis.patch.yml`、`locale/`、`icon.svg`、`docs/`） |
 
-App 会记住上次的连接地址，下次打开直达工作界面。
+**手机安装**：
 
-## 二、软件介绍
+```bash
+adb install -r dshgo-1.3.3.apk
+# 或把 apk 传进手机，点开直接安装
+```
+
+**电脑端插件安装**：
+
+```bash
+dsh plugin --profile desktop add ./dshgo-connector-1.3.3.tgz
+# 或：DeepSeek Harness → 插件 → 添加插件 → 选本地目录 dshgo-connector/
+```
+
+数据卡：不存在（插件与手机均直连你自己的中继，不收集数据）。
+
+## 二、这是什么
+
+DSHGO 把 DeepSeek Harness 自带的 Web UI 装进一个原生安卓外壳，让你在手机上使用电脑上的 Harness：
+
+- 电脑端 `dshgo-connector` 插件维持一条反向 SSH 隧道，把本机 DSH Web UI（默认 `127.0.0.1:6528`）送到中继；
+- 中继带访问码口令门：外人裸访问只会看到一个要访问码的登录页；
+- 手机 App 点「一键登录云端 DSH」，自动带上口令进到你的主机页面；
+- 同一 Wi‑Fi 时也可以直接填 `http://<电脑IP>:3080` 连接。
+
+### 适用场景
+
+| 场景 | 使用方式 |
+|---|---|
+| 在外面用手机连着家里的电脑 | 一键登录云端 DSH（走中继 + 口令门） |
+| 手机和电脑在同一个 Wi‑Fi | 填 `http://<电脑局域网IP>:3080`，点「连接」 |
+| 想把会话提醒推到手边 | App 前台服务轮询中继，弹系统通知 |
+| 自己搭中继 | 中继只要求 3 个接口，详见[第十一节](#十一中继与口令门) |
+
+## 三、软件介绍
 
 | 项目 | 说明 |
 | --- | --- |
 | 应用名 | DSHGO |
 | 包名 | `com.dsh.android` |
-| 版本 | v1.3.3 |
+| 版本 | v1.3.3（versionCode 13） |
 | 平台 | Android 8.0+（minSdk 26，targetSdk 34） |
 | 语言/框架 | Kotlin 1.9.24 · Jetpack Compose（Material 3） · Android WebView |
-| 连接方式 | 一键登录云端 DSH（无需填写地址）或自定义 Web UI 地址（`http://<主机>:3080`） |
+| 手机端入口 | `app/`（Gradle 工程） |
+| 电脑端插件 | `dshgo-connector/`（DeepSeek Harness Host-only bundle，Node.js ESM） |
+| 连接方式 | 一键登录云端（中继 + 口令门）或自定义 Web UI 地址 |
 
-## 三、核心能力
+## 四、核心能力
 
-- **一键登录云端**：装好就点「一键登录云端 DSH」，不用记地址、不用填地址，直达你的 DSH 会话
-- **连接这台电脑**：同一 Wi-Fi 时填 `http://<电脑IP>:3080`，点「连接」进入
-- **原生体验**：沉浸式状态栏、深/浅色主题跟随系统、返回键优先 WebView 历史
-- **文件上传**：支持 Harness Web UI 中的 `<input type=file>` 选择图片/文件上传
-- **连接容错**：地址无法访问时给出错误页，可一键重试或修改地址
-- **记住地址**：地址保存在本机 `SharedPreferences`
-- **会话消息推送**：后台前台服务轮询中继，Capy 会话的提问 / 完成 / 状态变更直接弹系统通知
-- **DSH 端配套插件**：[dshgo-connector](dshgo-connector/README.md)，装在电脑的 DeepSeek Harness 里维持反向隧道
+| 能力 | 说明 | 位置 |
+|---|---|---|
+| 一键登录云端 | 点主按钮直达你的 DSH 主机，不填地址 | `MainActivity.kt` → `cloudEntryUrl()` |
+| 地址不外露 | 云端入口地址+口令十六进制混淆保存；顶栏只显示「云端 DSH · 已连接」 | `MainActivity.kt` |
+| 自定义地址 | 自动补全 `http://`，填入即可连接局域网 DSH | `normalizeUrl()` |
+| 记住地址 | 地址保存在本机 `SharedPreferences` | `dsh_prefs` |
+| 文件上传 | 支持 Web UI 中的 `<input type=file>` | `onShowFileChooser` |
+| 会话消息推送 | 前台服务每 15 秒拉中继 `/__pull`，新消息弹系统通知 | `PushService.kt` |
+| 深链唤起 | `dshgo://open?url=...` 直接跳到指定地址 | `AndroidManifest.xml` |
+| 反向隧道 | 插件自动拉起并看护 `ssh -R` 隧道，断线 5 秒重连 | `dshgo-connector/index.js` |
 
-## 四、界面预览
+## 五、界面预览
 
-| 连接页 | 连接页（已填地址） |
+| 连接页（新图标 + 推送通知） | 云端登录后进入 DSH 主机页 |
 | --- | --- |
-| ![连接](app/src/test/snapshots/images/com.dsh.android_ScreenshotTest_setupScreen.png) | ![连接-已填](app/src/test/snapshots/images/com.dsh.android_ScreenshotTest_setupScreenWithUrl.png) |
+| ![连接](app/src/test/snapshots/images/com.dsh.android_ScreenshotTest_setupScreen.png) | ![主机](app/src/test/snapshots/images/com.dsh.android_ScreenshotTest_setupScreenWithUrl.png) |
 
-## 五、安装与使用
+## 六、架构与原理
 
-1. 下载最新 `app-debug.apk` 并安装到手机
-2. 在电脑/服务器上启动 DeepSeek Harness Web：
-   ```bash
-   npx @deepseek-ai/dsh web --no-open
-   ```
-   默认监听 `http://127.0.0.1:3080`
-3. 手机打开 DSHGO：点「一键登录云端 DSH」直达；或填同一 Wi‑Fi 的 `http://<电脑局域网IP>:3080` 点「连接」
-4. 首次进入按提示在电脑上确认一次配对，之后自动记住
+```mermaid
+flowchart LR
+  APP[DSHGO 安卓端 app/] -->|一键登录云端: 口令| RELAY[中继服务器<br/>口令门 + /__push /__pull]
+  APP -->|局域网 http://IP:3080| DSHWEB
+  RELAY -->|127.0.0.1:20001| TUN[反向 SSH 隧道]
+  TUN -->|dshgo-connector 插件| DSHWEB[DSH Web UI<br/>127.0.0.1:6528]
+```
 
-## 六、构建
+1. **插件侧**：`dshgo-connector` 激活时执行 `ssh -N -R 20001:127.0.0.1:6528 用户@中继`，断开 5 秒后重连。
+2. **中继侧**：路由把 `30001` 收到的请求转发到隧道；未带口令时只返回访问码登录页。
+3. **手机侧**：WebView 带口令访问中继 → 302 下发 cookie → 打开 DSH 主机页；顶栏隐藏 URL。
 
-DSH 端配套插件在 [dshgo-connector/](dshgo-connector/README.md)，安装与配置见该目录 README。
+## 七、安装
 
+1. 电脑上装好 DeepSeek Harness，确认 Web UI 在跑（默认端口 `6528`）。
+2. 电脑端装入 `dshgo-connector` 插件（见上）。
+3. 手机安装 `dshgo-1.3.3.apk`。
+4. 确认中继可达、口令一致。
+
+## 八、快速开始
+
+1. 手机打开 DSHGO → 点 **一键登录云端 DSH** → 进入「连接到此 Host」页。
+2. 首次按提示在电脑上确认一次配对（DSH 自己的令牌/配对），之后自动记住。
+3. 在 Web UI 里正常使用；需要改连局域网时点右上角 **改地址**。
+
+## 九、DSH 端插件 dshgo-connector
+
+完整说明见 [dshgo-connector/README.md](dshgo-connector/README.md)。
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `sshHost` | `134.175.134.173` | 中继服务器地址 |
+| `sshUser` | `administrator` | 中继服务器登录用户 |
+| `sshKey` | `~/.ssh/id_ed25519_main` | 登录中继用的私钥 |
+| `remotePort` | `20001` | 中继上隧道监听端口 |
+| `localPort` | `6528` | 本机 DSH Web UI 端口 |
+| `retryMs` | `5000` | 断开重连间隔 |
+| `enabled` | `true` | 置 `false` 临时关闭 |
+
+## 十、配置说明
+
+`cordis.patch.yml` 给默认值，也可以在插件行里覆盖：
+
+```yaml
+- insert:
+    - id: dshgo-connector
+      name: dshgo-connector
+      config:
+        sshHost: 134.175.134.173
+        sshUser: administrator
+        sshKey: "C:/Users/<you>/.ssh/id_ed25519_main"
+        remotePort: 20001
+        localPort: 6528
+        enabled: true
+```
+
+## 十一、中继与口令门
+
+中继是一个 Node.js 单文件服务（`router.js`），只做三件事：
+
+| 路径 | 方法 | 作用 |
+| --- | --- | --- |
+| `/` | GET | 无 cookie → 访问码登录页；有 cookie → 转发到 DSH 主机 |
+| `/__gate` | POST | 校验访问码，种下 HttpOnly cookie |
+| `/__push` `/__pull` | POST / GET | 口令保护的会话消息推 / 拉接口 |
+
+## 十二、开发与构建
 
 环境要求：JDK 17、Gradle 8.7、Android SDK 34（`platform-tools`、`platforms;android-34`、`build-tools;34.0.0`）。
 
@@ -103,11 +202,36 @@ gradle recordPaparazziDebug
 工程结构：
 
 ```
-app/src/main/java/com/dsh/android/
-└── MainActivity.kt    # 连接页 / WebView 浏览器页 / 主题
+dshgo-android/
+├── app/                      # 安卓客户端（Kotlin + Compose + WebView）
+│   └── src/main/java/com/dsh/android/
+│       ├── MainActivity.kt   # 连接页 / 浏览器页 / 主题 / 深链
+│       └── PushService.kt    # 会话消息推送前台服务
+└── dshgo-connector/          # DeepSeek Harness 宿主插件
+    ├── index.js              # 反向隧道守护
+    ├── cordis.patch.yml      # 插件注册
+    ├── locale/               # 中英文展示元数据
+    ├── docs/DETAIL.md        # 插件详情页
+    └── icon.svg
 ```
 
-## 七、许可证
+## 十三、更新日志
+
+### v1.3.3
+- 新自绘矢量图标（深海军蓝底 + 蓝色 D 环 + 青色 chevron + 橙色下划线），通知栏配同款单色图标
+- 登录页简化：「一键登录云端 DSH」直达，下面是「电脑 DSH 地址 + 连接」
+- 中继口令门：裸访问只出访问码登录页，App 内不显示任何 URL
+- 云端入口改走 IP + 口令，绕开未备案拦页
+- 新增 Capy 会话消息推送：前台服务每 15 秒轮询中继，弹系统通知
+- 附带 DeepSeek Harness 宿主插件 `dshgo-connector` 1.3.3：自动维持反向 SSH 隧道
+
+### v1.3.1
+- 新图标、登录页改版、中继口令门、云端入口隐藏地址
+
+### v1.3.0
+- Remote 账号登录、深链 `dshgo://open?url=`、WebView 输入框光标修复
+
+## 十四、许可
 
 本项目采用 **GPL-3.0-or-later / Apache-2.0 / MIT** 三重许可，三项许可同时适用、必须同时遵守（不是任选其一）：
 
@@ -117,8 +241,8 @@ app/src/main/java/com/dsh/android/
 
 Copyright © 2026 bjtintin1986
 
-## 八、免责声明
+## 十五、免责声明
 
-- 本项目为 DeepSeek Harness 的非官方移动端容器，与 DeepSeek AI 官方无隶属关系。
+- 本项目为 DeepSeek Harness 的非官方移动端容器与第三方社区插件，与 DeepSeek AI 官方无隶属关系。
 - 使用本软件产生的账号、数据与费用由使用者自行承担。
-- 连接地址及网络环境由使用者自行配置，请勿将 DSH Web 暴露在不可信网络中。
+- 连接地址、中继与网络环境由使用者自行配置，请勿将 DSH Web 暴露在不可信网络中。
