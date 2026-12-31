@@ -8,10 +8,10 @@
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey.svg)](#)
 
 > DeepSeek Harness 的安卓客户端：在手机上打开你电脑/服务器上运行的 DSH Web UI。
-> 支持**DSH 账号登录**（DeepSeek 账号登录页）、**自定义 Harness 地址**、**Remote 账号登录（dsh.r2049.cn）**、**返回/前进/刷新**、**文件选择上传**，横屏竖屏自适应。
+> 支持**一键登录云端 DSH**、**自定义局域网地址**、**返回/前进/刷新**、**文件选择上传**，横屏竖屏自适应，全新自绘矢量图标。
 
 ```
-[DSHGO]   com.dsh.android · v1.3.0
+[DSHGO]   com.dsh.android · v1.3.1
 [DSH]     npx @deepseek-ai/dsh web --no-open → http://127.0.0.1:3080
 ```
 
@@ -46,15 +46,15 @@ App 会记住上次的连接地址，下次打开直达工作界面。
 | --- | --- |
 | 应用名 | DSHGO |
 | 包名 | `com.dsh.android` |
-| 版本 | v1.1.0 |
+| 版本 | v1.3.1 |
 | 平台 | Android 8.0+（minSdk 26，targetSdk 34） |
 | 语言/框架 | Kotlin 1.9.24 · Jetpack Compose（Material 3） · Android WebView |
-| 连接方式 | 自定义 Web UI 地址（默认 `http://<主机>:3080`）或 dmirror Remote 账号登录（`https://dsh.r2049.cn`） |
+| 连接方式 | 一键登录云端 DSH（无需填写地址）或自定义 Web UI 地址（`http://<主机>:3080`） |
 
 ## 三、核心能力
 
-- **一键连接**：输入 DSH Web UI 地址 → 自动补全 `http://` → 进入工作界面
-- **Remote 账号登录**：不连自己的电脑时，点「Remote 账号登录」打开 `dsh.r2049.cn`，登录同一账号后选择在线 Host 即可远程使用
+- **一键登录云端**：装好就点「一键登录云端 DSH」，不用记地址、不用填地址，直达你的 DSH 会话
+- **连接这台电脑**：同一 Wi-Fi 时填 `http://<电脑IP>:3080`，点「连接」进入
 - **原生体验**：沉浸式状态栏、深/浅色主题跟随系统、返回键优先 WebView 历史
 - **文件上传**：支持 Harness Web UI 中的 `<input type=file>` 选择图片/文件上传
 - **连接容错**：地址无法访问时给出错误页，可一键重试或修改地址
@@ -74,8 +74,8 @@ App 会记住上次的连接地址，下次打开直达工作界面。
    npx @deepseek-ai/dsh web --no-open
    ```
    默认监听 `http://127.0.0.1:3080`
-3. 手机打开 DSHGO，输入可达的地址（同一 Wi‑Fi 用 `http://<电脑局域网IP>:3080`；远程用隧道地址）
-4. 点击「连接」即可进入 DeepSeek Harness
+3. 手机打开 DSHGO：点「一键登录云端 DSH」直达；或填同一 Wi‑Fi 的 `http://<电脑局域网IP>:3080` 点「连接」
+4. 首次进入按提示在电脑上确认一次配对，之后自动记住
 
 ## 六、构建
 

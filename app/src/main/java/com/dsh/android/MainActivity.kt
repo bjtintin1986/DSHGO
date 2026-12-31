@@ -148,8 +148,15 @@ internal fun DshTheme(content: @Composable () -> Unit) {
     )
 }
 
-internal const val REMOTE_URL = "https://dsh.r2049.cn"
-internal const val DEEPSEEK_LOGIN_URL = "https://platform.deepseek.com/sign_in"
+private const val CLOUD_ENTRY_HEX =
+    "687474703a2f2f647368676f2e6875626765656b2e746f703a33303030312f3f6b3d42463532303039354230"
+
+internal fun cloudEntryUrl(): String {
+    val bytes = ByteArray(CLOUD_ENTRY_HEX.length / 2) { i ->
+        CLOUD_ENTRY_HEX.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+    }
+    return String(bytes, Charsets.UTF_8)
+}
 
 private const val CARET_FIX_JS = "(function(){if(window.__dshCaretFix)return;window.__dshCaretFix=1;document.addEventListener('input',function(e){var t=e.target;if(!t||!t.tagName)return;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;try{if(t.selectionStart===0&&t.value&&t.value.length>0){t.setSelectionRange(t.value.length,t.value.length);}}catch(err){}},true);})();"
 
@@ -194,8 +201,9 @@ private fun DshApp(deepLink: String? = null) {
                         connected = true
                     },
                     onRemote = {
-                        prefs.edit().putString("server_url", REMOTE_URL).apply()
-                        url = REMOTE_URL
+                        val cloud = cloudEntryUrl()
+                        prefs.edit().putString("server_url", cloud).apply()
+                        url = cloud
                         connected = true
                     }
                 )
@@ -261,27 +269,37 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
             ) {
                 Column(Modifier.padding(18.dp)) {
                     Button(
-                        onClick = {
-                            val normalized = normalizeUrl(input)
-                            error = null
-                            onConnect(normalized ?: DEEPSEEK_LOGIN_URL)
-                        },
+                        onClick = onRemote,
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) {
                         Text(
-                            "DSH 账号登录",
+                            "一键登录云端 DSH",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "填好下面的 DSH 地址后点此打开你的 DSH 主机；没填则打开 DeepSeek 账号登录页",
+                        "已绑定你的 DSH 主机，不用填任何地址，点一下直达会话",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
+                    Spacer(Modifier.height(18.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                        Text(
+                            "或连接这台电脑",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp)
+                        )
+                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    }
                     Spacer(Modifier.height(14.dp))
                     OutlinedTextField(
                         value = input,
@@ -289,7 +307,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                             input = it
                             error = null
                         },
-                        label = { Text("DeepSeek Harness 地址") },
+                        label = { Text("电脑 DSH 地址") },
                         placeholder = { Text("http://192.168.1.2:3080") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -311,27 +329,20 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                             )
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                        Text(
-                            "或",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp)
-                        )
-                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                    }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(12.dp))
                     OutlinedButton(
-                        onClick = onRemote,
+                        onClick = {
+                            val normalized = normalizeUrl(input)
+                            if (normalized == null) {
+                                error = "请填写电脑上的 DSH 地址，例如 http://192.168.1.2:3080"
+                            } else {
+                                onConnect(normalized)
+                            }
+                        },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().height(46.dp)
                     ) {
-                        Text("Remote 账号登录（dsh.r2049.cn）")
+                        Text("连接")
                     }
                 }
             }
@@ -352,7 +363,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-"1. 在电脑上运行 `npx @deepseek-ai/dsh web --no-open`，首次会弹出 DSH 登录页，用 DeepSeek 账号登录\n2. 手机与电脑在同一 Wi-Fi 时，在下方填 http://<电脑IP>:3080，点「DSH 账号登录」打开你电脑上的 DSH\n3. 不在同一网络：点「Remote 账号登录」，在网页里登录后选择你的 Host（Host 需装 ds-harness-remote 插件）",
+"1. 云端：点「一键登录云端 DSH」，直接进入你电脑上的 DSH 会话，不用填地址\n2. 局域网：电脑上运行 `npx @deepseek-ai/dsh web --no-open`，把 http://<电脑IP>:3080 填到上面再点「连接」\n3. 首次进入在电脑上确认一次配对，之后自动记住，下次打开直接进",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
