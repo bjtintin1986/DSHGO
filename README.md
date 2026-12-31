@@ -60,6 +60,7 @@ App 会记住上次的连接地址，下次打开直达工作界面。
 - **连接容错**：地址无法访问时给出错误页，可一键重试或修改地址
 - **记住地址**：地址保存在本机 `SharedPreferences`
 - **会话消息推送**：后台前台服务轮询中继，Capy 会话的提问 / 完成 / 状态变更直接弹系统通知
+- **DSH 端配套插件**：[dshgo-connector](dshgo-connector/README.md)，装在电脑的 DeepSeek Harness 里维持反向隧道
 
 ## 四、界面预览
 
@@ -79,6 +80,9 @@ App 会记住上次的连接地址，下次打开直达工作界面。
 4. 首次进入按提示在电脑上确认一次配对，之后自动记住
 
 ## 六、构建
+
+DSH 端配套插件在 [dshgo-connector/](dshgo-connector/README.md)，安装与配置见该目录 README。
+
 
 环境要求：JDK 17、Gradle 8.7、Android SDK 34（`platform-tools`、`platforms;android-34`、`build-tools;34.0.0`）。
 
