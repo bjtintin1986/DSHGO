@@ -11,7 +11,7 @@
 > 支持**DSH 账号登录**（DeepSeek 账号登录页）、**自定义 Harness 地址**、**Remote 账号登录（dsh.r2049.cn）**、**返回/前进/刷新**、**文件选择上传**，横屏竖屏自适应。
 
 ```
-[DSHGO]   com.dsh.android · v1.2.3
+[DSHGO]   com.dsh.android · v1.3.0
 [DSH]     npx @deepseek-ai/dsh web --no-open → http://127.0.0.1:3080
 ```
 

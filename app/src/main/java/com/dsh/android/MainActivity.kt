@@ -150,7 +150,6 @@ internal fun DshTheme(content: @Composable () -> Unit) {
 
 internal const val REMOTE_URL = "https://dsh.r2049.cn"
 internal const val DEEPSEEK_LOGIN_URL = "https://platform.deepseek.com/sign_in"
-internal const val DEFAULT_DSH_URL = "http://100.121.82.78:3080"
 
 private const val CARET_FIX_JS = "(function(){if(window.__dshCaretFix)return;window.__dshCaretFix=1;document.addEventListener('input',function(e){var t=e.target;if(!t||!t.tagName)return;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;try{if(t.selectionStart===0&&t.value&&t.value.length>0){t.setSelectionRange(t.value.length,t.value.length);}}catch(err){}},true);})();"
 
@@ -265,7 +264,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                         onClick = {
                             val normalized = normalizeUrl(input)
                             error = null
-                            onConnect(normalized ?: DEFAULT_DSH_URL)
+                            onConnect(normalized ?: DEEPSEEK_LOGIN_URL)
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -278,7 +277,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "打开 DSH 主机登录页：填了地址就用该地址，没填则连接默认主机（Tailscale 直连的电脑 DSH）",
+                        "填好下面的 DSH 地址后点此打开你的 DSH 主机；没填则打开 DeepSeek 账号登录页",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp)
@@ -353,7 +352,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "1. 在电脑上运行 `npx @deepseek-ai/dsh web --no-open`，首次安装会弹出 DSH 登录页，用 DeepSeek 账号登录\n2. 在下方填 DSH 地址（默认 http://127.0.0.1:3080），手机与电脑同一 Wi-Fi 时填 http://<电脑IP>:3080，再点「DSH 账号登录」\n3. 不连自己的电脑：点「Remote 账号登录」，在网页里登录后选择你的 Host（Host 需装 ds-harness-remote 插件）",
+"1. 在电脑上运行 `npx @deepseek-ai/dsh web --no-open`，首次会弹出 DSH 登录页，用 DeepSeek 账号登录\n2. 手机与电脑在同一 Wi-Fi 时，在下方填 http://<电脑IP>:3080，点「DSH 账号登录」打开你电脑上的 DSH\n3. 不在同一网络：点「Remote 账号登录」，在网页里登录后选择你的 Host（Host 需装 ds-harness-remote 插件）",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
