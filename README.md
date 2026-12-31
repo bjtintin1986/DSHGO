@@ -7,7 +7,8 @@
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material3-4285F4.svg)](https://developer.android.com/jetpack/compose)
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey.svg)](#)
 
-> DeepSeek Harness 的安卓客户端：在手机上打开你电脑/服务器上运行的 DSH Web UI。
+> DeepSeek Harness 的安卓客户端 + 电脑端 DSH 宿主插件，**一套程序两半**：手机端 `app/`（DSHGO APK）和电脑端 `dshgo-connector/`（DeepSeek Harness 插件），同仓库发布、同版本号。
+> 在手机上打开你电脑/服务器上运行的 DSH Web UI。
 > 支持**一键登录云端 DSH**、**自定义局域网地址**、**返回/前进/刷新**、**文件选择上传**，横屏竖屏自适应，全新自绘矢量图标。
 
 ```
