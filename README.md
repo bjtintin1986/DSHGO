@@ -11,7 +11,7 @@
 > 支持**一键登录云端 DSH**、**自定义局域网地址**、**返回/前进/刷新**、**文件选择上传**，横屏竖屏自适应，全新自绘矢量图标。
 
 ```
-[DSHGO]   com.dsh.android · v1.3.1
+[DSHGO]   com.dsh.android · v1.3.3
 [DSH]     npx @deepseek-ai/dsh web --no-open → http://127.0.0.1:3080
 ```
 
@@ -46,7 +46,7 @@ App 会记住上次的连接地址，下次打开直达工作界面。
 | --- | --- |
 | 应用名 | DSHGO |
 | 包名 | `com.dsh.android` |
-| 版本 | v1.3.1 |
+| 版本 | v1.3.3 |
 | 平台 | Android 8.0+（minSdk 26，targetSdk 34） |
 | 语言/框架 | Kotlin 1.9.24 · Jetpack Compose（Material 3） · Android WebView |
 | 连接方式 | 一键登录云端 DSH（无需填写地址）或自定义 Web UI 地址（`http://<主机>:3080`） |
@@ -59,6 +59,7 @@ App 会记住上次的连接地址，下次打开直达工作界面。
 - **文件上传**：支持 Harness Web UI 中的 `<input type=file>` 选择图片/文件上传
 - **连接容错**：地址无法访问时给出错误页，可一键重试或修改地址
 - **记住地址**：地址保存在本机 `SharedPreferences`
+- **会话消息推送**：后台前台服务轮询中继，Capy 会话的提问 / 完成 / 状态变更直接弹系统通知
 
 ## 四、界面预览
 

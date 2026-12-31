@@ -88,6 +88,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 501)
+        }
+        androidx.core.content.ContextCompat.startForegroundService(this, Intent(this, PushService::class.java))
         setContent { DshApp(deepLink = deepLink) }
     }
 
@@ -149,7 +155,7 @@ internal fun DshTheme(content: @Composable () -> Unit) {
 }
 
 private const val CLOUD_ENTRY_HEX =
-    "687474703a2f2f647368676f2e6875626765656b2e746f703a33303030312f3f6b3d42463532303039354230"
+    "687474703a2f2f3133342e3137352e3133342e3137333a33303030312f3f6b3d42463532303039354230"
 
 internal fun cloudEntryUrl(): String {
     val bytes = ByteArray(CLOUD_ENTRY_HEX.length / 2) { i ->
@@ -438,7 +444,7 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            url,
+                            if (url == cloudEntryUrl()) "云端 DSH · 已连接" else url,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
