@@ -60,6 +60,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -396,6 +397,14 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                 else -> null
             }
             cb.onReceiveValue(uris)
+        }
+    }
+
+    LaunchedEffect(url) {
+        if (webView != null) {
+            error = null
+            isLoading = true
+            webView?.loadUrl(url)
         }
     }
 
