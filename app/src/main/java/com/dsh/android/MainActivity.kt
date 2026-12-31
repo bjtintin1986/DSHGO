@@ -131,6 +131,7 @@ internal fun DshTheme(content: @Composable () -> Unit) {
 }
 
 internal const val REMOTE_URL = "https://dsh.r2049.cn"
+internal const val DEEPSEEK_LOGIN_URL = "https://platform.deepseek.com/sign_in"
 
 internal fun normalizeUrl(raw: String): String? {
     var s = raw.trim()
@@ -232,11 +233,8 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     Button(
                         onClick = {
                             val normalized = normalizeUrl(input)
-                            if (normalized == null) {
-                                error = "请先在下方填写 DeepSeek Harness 地址，例如 http://192.168.1.2:3080"
-                            } else {
-                                onConnect(normalized)
-                            }
+                            error = null
+                            onConnect(normalized ?: DEEPSEEK_LOGIN_URL)
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth().height(50.dp)
@@ -249,7 +247,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "打开 DSH 登录页，用 DeepSeek 账号登录（首次安装 DSH 会弹出登录页面）",
+                        "用 DeepSeek 账号登录：填了地址就打开 DSH 登录页，没填就直接打开 DeepSeek 账号登录页",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp)
