@@ -81,10 +81,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 class MainActivity : ComponentActivity() {
+    private var deepLink by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { DshApp() }
+        handleIntent(intent)
+        setContent { DshApp(deepLink = deepLink) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) return
+        val fromData = intent.data?.getQueryParameter("url")
+        val fromExtra = intent.getStringExtra("url")
+        val url = (fromData ?: fromExtra)?.trim()
+        if (!url.isNullOrBlank()) deepLink = url
     }
 }
 
@@ -151,11 +168,21 @@ internal fun normalizeUrl(raw: String): String? {
 }
 
 @Composable
-private fun DshApp() {
+private fun DshApp(deepLink: String? = null) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("dsh_prefs", Context.MODE_PRIVATE) }
     var url by rememberSaveable { mutableStateOf(prefs.getString("server_url", "") ?: "") }
     var connected by rememberSaveable { mutableStateOf(!prefs.getString("server_url", null).isNullOrBlank()) }
+    androidx.compose.runtime.LaunchedEffect(deepLink) {
+        if (!deepLink.isNullOrBlank()) {
+            val normalized = normalizeUrl(deepLink)
+            if (normalized != null) {
+                prefs.edit().putString("server_url", normalized).apply()
+                url = normalized
+                connected = true
+            }
+        }
+    }
     DshTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (!connected) {
