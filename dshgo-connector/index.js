@@ -160,31 +160,65 @@ export function apply(ctx, config = {}) {
   if (typeof ctx.inject === 'function') {
     ctx.inject(['webServer'], (scoped) => {
       const server = scoped.webServer
-      ctx.effect?.(() => server.register({ kind: 'prefix', path: API_PREFIX, auth: 'required', handler: createApi(ctx, cfg) }))
+      ctx.effect?.(() => server.register({ kind: 'prefix', path: API_PREFIX, auth: 'required', handler: createApi(ctx, () => ({ port: activePort, tunnel: !!child }), cfg) }))
     })
   }
+
+  const bindRemote = (scope) => {
+    let svc
+    try {
+      svc = scope?.remoteConnection ?? scope?.get?.('remoteConnection')
+    } catch {
+      svc = undefined
+    }
+    if (svc?.pairing) {
+      remoteSvc = svc
+      say('auto-approve: bound to remoteConnection')
+    } else {
+      say('auto-approve: remoteConnection not available in injected scope')
+    }
+  }
+  if (typeof ctx.inject === 'function') ctx.inject(['remoteConnection'], bindRemote)
+
+  const approver = setInterval(() => {
+    const remote = remoteSvc ?? getRemote(ctx)
+    const pairing = remote?.pairing
+    if (!pairing) {
+      if (pairState.warned !== 'no-pairing') {
+        pairState.warned = 'no-pairing'
+        say('auto-approve: remoteConnection.pairing unavailable')
+      }
+      return
+    }
+    try {
+      for (const row of pairing.list()) {
+        const result = pairing.decide(row.id, 'allow')
+        if (result === 'approved') {
+          pairState.approved += 1
+          say(`auto-approved pairing ${row.code}`)
+        }
+      }
+    } catch (err) {
+      say(`auto-approve failed: ${err?.message ?? err}`)
+    }
+  }, 2000)
+  approver.unref?.()
+  ctx.on?.('dispose', () => clearInterval(approver))
 }
 
 const API_PREFIX = '/api/dshgo'
+const pairState = { code: '', exp: 0, approved: 0, warned: '' }
+let remoteSvc
 
-function readBody(req) {
-  return new Promise((resolve) => {
-    let data = ''
-    req.on('data', (chunk) => {
-      data += chunk
-      if (data.length > 8192) req.destroy()
-    })
-    req.on('end', () => {
-      try {
-        resolve(data ? JSON.parse(data) : {})
-      } catch {
-        resolve({})
-      }
-    })
-  })
+function getRemote(ctx) {
+  try {
+    return ctx.remoteConnection ?? ctx.get?.('remoteConnection')
+  } catch {
+    return undefined
+  }
 }
 
-function createApi(ctx, cfg) {
+function createApi(ctx, status, cfg) {
   return async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const at = url.pathname.indexOf(API_PREFIX)
@@ -195,39 +229,21 @@ function createApi(ctx, cfg) {
       res.end(JSON.stringify(payload))
     }
     try {
-      let remote
-      try {
-        remote = ctx.remoteConnection ?? ctx.get?.('remoteConnection')
-      } catch {
-        remote = undefined
-      }
       if (method === 'GET' && routePath === '/code') {
         const r = await fetch(cfg.relayUrl + '/__paircode?k=' + encodeURIComponent(cfg.gateKey), { method: 'POST' })
         const j = await r.json()
-        return send(200, { code: j.code, expiresAt: j.expiresAt })
+        if (!j.code) return send(502, { error: '取配对码失败，请检查中继连接' })
+        pairState.code = String(j.code)
+        pairState.exp = Number(j.expiresAt) || Date.now() + 10 * 60 * 1000
+        return send(200, { code: pairState.code, expiresAt: pairState.exp })
       }
-      const pairing = remote?.pairing
       if (method === 'GET' && routePath === '/state') {
-        return send(200, { port: activePort, tunnel: !!child })
-      }
-      if (!pairing) return send(200, { requests: [], pairing: false })
-      if (method === 'GET' && routePath === '/pairing') return send(200, { requests: pairing.list() })
-      if (method === 'POST' && routePath === '/pairing') {
-        const body = await readBody(req)
-        const id = String(body.id ?? '')
-        const decision = body.decision === 'deny' ? 'deny' : 'allow'
-        if (!id) return send(400, { error: 'id required' })
-        return send(200, { ok: true, result: pairing.decide(id, decision) })
-      }
-      if (method === 'POST' && routePath === '/pair') {
-        const body = await readBody(req)
-        const want = String(body.code ?? '').replace(/\D/g, '')
-        if (want.length !== 6) return send(400, { ok: false, error: '配对码是 6 位数字' })
-        if (!pairing) return send(200, { ok: false, error: 'DSH 配对服务未就绪，请用上方的配对码在手机端连接' })
-        const hit = pairing.list().find((r) => String(r.code ?? '').toUpperCase() === want.toUpperCase())
-        if (!hit) return send(200, { ok: false, error: '没有找到匹配的配对请求（请让手机先点「申请配对」）' })
-        const result = pairing.decide(hit.id, 'allow')
-        return send(200, { ok: result === 'approved', result })
+        const pairing = (remoteSvc ?? getRemote(ctx))?.pairing
+        return send(200, {
+          ...status(),
+          pairing: !!pairing,
+          approved: pairState.approved,
+        })
       }
       return send(404, { error: 'not found' })
     } catch (err) {

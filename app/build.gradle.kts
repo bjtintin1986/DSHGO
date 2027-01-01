@@ -12,8 +12,8 @@ android {
         applicationId = "com.dsh.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "1.3.4"
+        versionCode = 16
+        versionName = "1.3.6"
     }
 
     buildTypes {
@@ -46,6 +46,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.webkit:webkit:1.11.0")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")

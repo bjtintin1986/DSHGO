@@ -65,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,6 +81,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : ComponentActivity() {
     private var deepLink by mutableStateOf<String?>(null)
@@ -87,6 +94,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
         handleIntent(intent)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -171,6 +181,43 @@ internal fun pairVerifyUrl(code: String): String {
     return "$base/__paircode?k=$key&code=$code"
 }
 
+internal fun verifyPairCode(code: String): Boolean {
+    return try {
+        val conn = (URL(pairVerifyUrl(code)).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 8000
+            requestMethod = "GET"
+        }
+        try {
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val ok = body.contains("\"ok\":true")
+            android.util.Log.i("dshgo", "verify pair code -> $ok")
+            ok
+        } finally {
+            conn.disconnect()
+        }
+    } catch (e: Exception) {
+        android.util.Log.w("dshgo", "verify pair code failed", e)
+        false
+    }
+}
+
+private const val WEBVIEW_POLYFILL_JS = "(function(){" +
+    "if(!Promise.withResolvers){Promise.withResolvers=function(){var r,j;var p=new Promise(function(a,b){r=a;j=b;});return {promise:p,resolve:r,reject:j};};}" +
+    "if(typeof AbortSignal!=='undefined'&&!AbortSignal.any){AbortSignal.any=function(sigs){var c=new AbortController();var list=Array.prototype.slice.call(sigs);var i;for(i=0;i<list.length;i++){if(list[i].aborted){c.abort(list[i].reason);return c.signal;}}for(i=0;i<list.length;i++){list[i].addEventListener('abort',function(e){c.abort(e.target.reason);},{once:true});}return c.signal;};}" +
+    "if(!Array.prototype.toSorted){Object.defineProperty(Array.prototype,'toSorted',{value:function(cmp){return this.slice().sort(cmp);},writable:true,configurable:true});}" +
+    "if(!Array.prototype.toReversed){Object.defineProperty(Array.prototype,'toReversed',{value:function(){return this.slice().reverse();},writable:true,configurable:true});}" +
+    "if(!Array.prototype.toSpliced){Object.defineProperty(Array.prototype,'toSpliced',{value:function(){var a=this.slice();var args=Array.prototype.slice.call(arguments);Array.prototype.splice.apply(a,args);return a;},writable:true,configurable:true});}" +
+    "if(!Array.prototype.with){Object.defineProperty(Array.prototype,'with',{value:function(idx,v){var a=this.slice();var n=idx<0?a.length+idx:idx;a[n]=v;return a;},writable:true,configurable:true});}" +
+    "if(!String.prototype.toWellFormed){Object.defineProperty(String.prototype,'toWellFormed',{value:function(){return String(this).replace(/[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]/g,'\\uFFFD');},writable:true,configurable:true});}" +
+    "if(!String.prototype.isWellFormed){Object.defineProperty(String.prototype,'isWellFormed',{value:function(){return String(this).toWellFormed()===String(this);},writable:true,configurable:true});}" +
+    "if(typeof Object.groupBy!=='function'){Object.groupBy=function(items,cb){var o=Object.create(null);var i=0;var arr=Array.prototype.slice.call(items);for(;i<arr.length;i++){var k=cb(arr[i],i);(o[k]||(o[k]=[])).push(arr[i]);}return o;};}" +
+    "if(typeof Map.groupBy!=='function'){Map.groupBy=function(items,cb){var m=new Map();var i=0;var arr=Array.prototype.slice.call(items);for(;i<arr.length;i++){var k=cb(arr[i],i);if(!m.has(k))m.set(k,[]);m.get(k).push(arr[i]);}return m;};}" +
+    "var fixH=function(){try{if(!document.documentElement)return;var p=document.createElement('div');p.style.cssText='position:absolute;visibility:hidden;height:100vh;width:1px';var host=document.body||document.documentElement;host.appendChild(p);var vh=p.getBoundingClientRect().height;host.removeChild(p);if(vh>0||window.innerHeight<=0)return;var h=window.innerHeight+'px';document.documentElement.style.setProperty('height',h,'important');if(document.body)document.body.style.setProperty('height',h,'important');var r=document.getElementById('root');if(r)r.style.setProperty('height',h,'important');}catch(e){}};" +
+    "window.addEventListener('resize',fixH);document.addEventListener('DOMContentLoaded',fixH);setTimeout(fixH,200);setTimeout(fixH,1200);setInterval(fixH,1500);" +
+    "})();"
+
+private const val AUTO_PAIR_JS = "(function(){if(window.__dshgoPairTried)return;window.__dshgoPairTried=1;setTimeout(function(){var ns=document.querySelectorAll('button,[role=button],a,div,span');for(var i=0;i<ns.length;i++){var el=ns[i];if((el.textContent||'').trim()==='\\u7533\\u8bf7\\u914d\\u5bf9'){el.click();return;}}},1800);})();"
 private const val CARET_FIX_JS = "(function(){if(window.__dshCaretFix)return;window.__dshCaretFix=1;document.addEventListener('input',function(e){var t=e.target;if(!t||!t.tagName)return;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;try{if(t.selectionStart===0&&t.value&&t.value.length>0){t.setSelectionRange(t.value.length,t.value.length);}}catch(err){}},true);})();"
 
 internal fun normalizeUrl(raw: String): String? {
@@ -236,29 +283,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var pairCode by rememberSaveable { mutableStateOf("") }
     var verifyingPair by remember { mutableStateOf(false) }
-
-    LaunchedEffect(verifyingPair) {
-        if (verifyingPair) {
-            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    val conn = java.net.URL(pairVerifyUrl(pairCode)).openConnection() as java.net.HttpURLConnection
-                    conn.connectTimeout = 8000
-                    conn.readTimeout = 8000
-                    val text = conn.inputStream.bufferedReader().use { it.readText() }
-                    conn.disconnect()
-                    text.contains("\"ok\":true")
-                } catch (_: Exception) {
-                    false
-                }
-            }
-            verifyingPair = false
-            if (ok) {
-                onRemote()
-            } else {
-                error = "配对码不正确或已过期，请到电脑的 DSH 设置 → DSHGO 手机配对 里换一个新码"
-            }
-        }
-    }
+    val scope = rememberCoroutineScope()
 
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
@@ -306,25 +331,6 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(18.dp)) {
-                    Button(
-                        onClick = onRemote,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(52.dp)
-                    ) {
-                        Text(
-                            "一键登录云端 DSH",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "已绑定你的 DSH 主机，不用填任何地址，点一下直达会话",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    Spacer(Modifier.height(16.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
@@ -344,47 +350,60 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                         )
                         Spacer(Modifier.width(10.dp))
                         Button(
+                            enabled = !verifyingPair,
                             onClick = {
-                                if (pairCode.length < 6) {
-                                    error = "请填写 6 位配对码"
+                                if (pairCode.length != 6) {
+                                    error = "配对码是 6 位数字，请照电脑上 DSH 设置 → DSHGO 手机配对 里的码填写"
                                 } else {
+                                    error = null
                                     verifyingPair = true
+                                    scope.launch {
+                                        val ok = withContext(Dispatchers.IO) { verifyPairCode(pairCode) }
+                                        verifyingPair = false
+                                        if (ok) onRemote() else error = "配对码不正确或已过期，请在电脑上重新获取后再试"
+                                    }
                                 }
                             },
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.height(56.dp)
                         ) {
-                            Text("配对")
+                            Text(if (verifyingPair) "验证中…" else "配对")
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(14.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                        Text(
-                            "或连接这台电脑",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp)
+                        OutlinedTextField(
+                            value = input,
+                            onValueChange = {
+                                input = it
+                                error = null
+                            },
+                            label = { Text("电脑 DSH 地址") },
+                            placeholder = { Text("http://192.168.1.2:3080") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            modifier = Modifier.weight(1f)
                         )
-                        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                        Spacer(Modifier.width(10.dp))
+                        Button(
+                            onClick = {
+                                val normalized = normalizeUrl(input)
+                                if (normalized == null) {
+                                    error = "请填写电脑上的 DSH 地址，例如 http://192.168.1.2:3080"
+                                } else {
+                                    onConnect(normalized)
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.height(56.dp)
+                        ) {
+                            Text("连接")
+                        }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = {
-                            input = it
-                            error = null
-                        },
-                        label = { Text("电脑 DSH 地址") },
-                        placeholder = { Text("http://192.168.1.2:3080") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     if (error != null) {
                         Spacer(Modifier.height(8.dp))
                         Surface(
@@ -400,21 +419,25 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                             )
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                     OutlinedButton(
-                        onClick = {
-                            val normalized = normalizeUrl(input)
-                            if (normalized == null) {
-                                error = "请填写电脑上的 DSH 地址，例如 http://192.168.1.2:3080"
-                            } else {
-                                onConnect(normalized)
-                            }
-                        },
+                        onClick = onRemote,
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) {
-                        Text("连接")
+                        Text(
+                            "云端直连登录",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "已绑定你的 DSH 主机：不用填地址、不用输配对码，点一下直达会话",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
             }
 
@@ -434,7 +457,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-"1. 云端：点「一键登录云端 DSH」，直接进入你电脑上的 DSH 会话，不用填地址\n2. 局域网：电脑上运行 `npx @deepseek-ai/dsh web --no-open`，把 http://<电脑IP>:3080 填到上面再点「连接」\n3. 首次进入在电脑上确认一次配对，之后自动记住，下次打开直接进",
+"1. 配对码：在电脑 DSH 设置 → DSHGO 手机配对 里查看 6 位码，填入上面的「配对码」点「配对」，主机自动批准后直接进入会话\n2. 云端直连：已绑定主机，不用填地址、不用输配对码，点一下直达会话\n3. 局域网：电脑上运行 `npx @deepseek-ai/dsh web --no-open`，把 http://<电脑IP>:3080 填到上面的「电脑 DSH 地址」再点「连接」",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -534,6 +557,7 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 factory = { context ->
                     WebView(context).apply {
+                        WebViewCompat.addDocumentStartJavaScript(this, WEBVIEW_POLYFILL_JS, setOf("*"))
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
@@ -555,6 +579,7 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                                 isLoading = false
                                 error = null
                                 view?.evaluateJavascript(CARET_FIX_JS, null)
+                                view?.evaluateJavascript(AUTO_PAIR_JS, null)
                             }
                             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceError?) {
                                 if (request?.isForMainFrame == true) {

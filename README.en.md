@@ -105,7 +105,7 @@ DSHGO wraps DeepSeek Harness's built-in Web UI in a native Android shell so you 
 | File upload | Handles `<input type=file>` inside the Web UI |
 | Push notifications | Foreground service polls the relay every 15 s for Capy session events |
 | Deep link | `dshgo://open?url=...` jumps straight to a URL |
-| Pairing code | 6-digit code shown in the DSH plugin panel, typed into the app to pair |
+| Pairing code | 6-digit code shown in the DSH plugin panel; the app verifies it against the relay, then the host plugin auto-approves DSH pairing |
 
 ## 5. How it works
 
@@ -126,9 +126,9 @@ flowchart LR
 
 ## 7. Quick start
 
-1. Open DSHGO → tap **Cloud DSH** → the host page opens.
-2. First time: tap **Request pairing** on the phone → a 6-digit code appears → enter it in the PC's **Settings → DSHGO phone pairing** panel (or approve the request there). Afterwards the phone logs in automatically.
-3. To point at a LAN DSH, tap **Change address**.
+1. Read the 6-digit code in the PC's **Settings → DSHGO phone pairing** panel.
+2. Open DSHGO, type the code into the **配对码** field and tap **配对**: the app checks it against the relay, opens the host page, and the host plugin auto-approves DSH's pairing request within seconds — you land straight in the workspace.
+3. With a bound host you can also tap **云端直连登录** to skip typing anything; or type a LAN address into **电脑 DSH 地址** and tap **连接**.
 
 ## 8. dshgo-connector (DSH plugin)
 
@@ -188,9 +188,16 @@ gradle recordPaparazziDebug
 
 ## 12. Changelog
 
+### v1.3.6
+- Host plugin auto-approves DSH pairing requests (no click needed on the PC)
+- Settings panel shows a single 6-digit pair code; the second match box and request list are gone
+- App and panel both use the same 6-digit code; the app verifies it against the relay before entering
+- Works on older Android WebViews (101+) via injected JS polyfills and a viewport-height fix
+- Login page: 配对码 + 配对, 电脑 DSH 地址 + 连接, 云端直连登录 button below them
+
 ### v1.3.4
-- Pairing-code field in the app; DSH plugin panel shows a 6-digit code and accepts one for matching
-- Plugin settings panel (theme-aware, centred, tech style) with pairing request approval
+- Pairing-code field in the app; DSH plugin panel shows a 6-digit code
+- Plugin settings panel (theme-aware, centred, tech style)
 
 ### v1.3.3
 - New hand-drawn vector icon, simplified login page, gate-protected relay, hidden URL, session notifications
