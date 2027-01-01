@@ -55,6 +55,33 @@ window.__ModuleLoader__.load({
       const [code, setCode] = React.useState('')
       const [codeErr, setCodeErr] = React.useState('')
       const [loading, setLoading] = React.useState(false)
+      const [matchCode, setMatchCode] = React.useState('')
+      const [matching, setMatching] = React.useState(false)
+      const [matchMsg, setMatchMsg] = React.useState('')
+
+      const matchPairCode = () => {
+        if (matchCode.length !== 6) {
+          setMatchMsg('配对码是 6 位数字')
+          return
+        }
+        setMatching(true)
+        setMatchMsg('')
+        fetch(API + '/pair', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ code: matchCode }),
+        })
+          .then((r) => r.json())
+          .then((j) => {
+            if (j.ok) {
+              setMatchMsg('已匹配并批准，手机几秒内就会登录')
+              setMatchCode('')
+              load()
+            } else setMatchMsg(j.error || '没有匹配到这台手机')
+          })
+          .catch(() => setMatchMsg('匹配失败，请重试'))
+          .finally(() => setMatching(false))
+      }
 
       React.useEffect(() => {
         const style = document.createElement('style')
@@ -138,6 +165,30 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dshgo-meta', style: { marginTop: 8 } }, '10 分钟内有效')
         ),
         h('p', { className: 'dshgo-hint' }, '在手机 DSHGO 首页的「配对码」框里输入上面这 6 位数字，点「配对」即可连接。'),
+        h(
+          'div',
+          { className: 'dshgo-row', style: { justifyContent: 'center', marginBottom: 6 } },
+          h('input', {
+            className: 'dshgo-input',
+            value: matchCode,
+            onChange: (e) => setMatchCode(String(e.target.value).replace(/\D/g, '').slice(0, 6)),
+            placeholder: '输入手机上的 6 位配对码',
+            inputMode: 'numeric',
+            style: {
+              width: 190,
+              padding: '8px 12px',
+              borderRadius: 10,
+              border: '1px solid rgba(143,229,255,.45)',
+              background: 'transparent',
+              color: 'inherit',
+              letterSpacing: 4,
+              textAlign: 'center',
+              fontFamily: 'ui-monospace, Consolas, monospace',
+            },
+          }),
+          h('button', { className: 'dshgo-btn', onClick: matchPairCode, disabled: matching }, matching ? '匹配中…' : '匹配')
+        ),
+        matchMsg ? h('div', { className: 'dshgo-note', style: { textAlign: 'center' } }, matchMsg) : null,
         h('div', { className: 'dshgo-sep' }),
         h('div', { className: 'dshgo-code-label', style: { marginBottom: 8 } }, 'DSH 自带配对请求'),
         err ? h('div', { className: 'dshgo-err' }, err) : null,

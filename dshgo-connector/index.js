@@ -219,6 +219,16 @@ function createApi(ctx, cfg) {
         if (!id) return send(400, { error: 'id required' })
         return send(200, { ok: true, result: pairing.decide(id, decision) })
       }
+      if (method === 'POST' && routePath === '/pair') {
+        const body = await readBody(req)
+        const want = String(body.code ?? '').replace(/\D/g, '')
+        if (want.length !== 6) return send(400, { ok: false, error: '配对码是 6 位数字' })
+        if (!pairing) return send(200, { ok: false, error: 'DSH 配对服务未就绪，请用上方的配对码在手机端连接' })
+        const hit = pairing.list().find((r) => String(r.code ?? '').toUpperCase() === want.toUpperCase())
+        if (!hit) return send(200, { ok: false, error: '没有找到匹配的配对请求（请让手机先点「申请配对」）' })
+        const result = pairing.decide(hit.id, 'allow')
+        return send(200, { ok: result === 'approved', result })
+      }
       return send(404, { error: 'not found' })
     } catch (err) {
       return send(500, { error: String(err?.message ?? err) })
