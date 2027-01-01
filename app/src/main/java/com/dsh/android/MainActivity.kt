@@ -50,6 +50,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,10 +77,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import kotlinx.coroutines.Dispatchers
@@ -341,12 +345,27 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                                 pairCode = it.filter { c -> c.isDigit() }.take(6)
                                 error = null
                             },
-                            label = { Text("配对码") },
+                            label = { Text("配对码（6 位数字）", fontWeight = FontWeight.SemiBold) },
                             placeholder = { Text("电脑插件面板里的 6 位码") },
+                            textStyle = TextStyle(
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                letterSpacing = 6.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            ),
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                                focusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                                unfocusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
+                                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                                unfocusedLabelColor = MaterialTheme.colorScheme.primary
+                            ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).height(72.dp)
                         )
                         Spacer(Modifier.width(10.dp))
                         Button(
