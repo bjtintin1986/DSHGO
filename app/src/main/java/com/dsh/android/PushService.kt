@@ -58,7 +58,7 @@ class PushService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_EVENTS, "Capy 会话消息", NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(CHANNEL_EVENTS, "DSHGO 会话消息", NotificationManager.IMPORTANCE_HIGH)
             )
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_SERVICE, "DSHGO 后台服务", NotificationManager.IMPORTANCE_LOW)
@@ -80,7 +80,7 @@ class PushService : Service() {
     private fun foregroundNotification(): Notification =
         builder(CHANNEL_SERVICE)
             .setContentTitle("DSHGO 运行中")
-            .setContentText("正在监听 Capy 会话消息")
+            .setContentText("中继链路已连接")
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setContentIntent(openAppIntent())
             .setOngoing(true)
@@ -102,7 +102,7 @@ class PushService : Service() {
             val id = m.optLong("id")
             if (id <= lastId) continue
             lastId = id
-            val title = m.optString("title", "Capy")
+            val title = m.optString("title", "DSHGO")
             val body = m.optString("body", "")
             val rv = RemoteViews(packageName, R.layout.notification_center)
             rv.setTextViewText(R.id.n_title, title)
