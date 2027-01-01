@@ -7,6 +7,8 @@
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material3-4285F4.svg)](https://developer.android.com/jetpack/compose)
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-lightgrey.svg)](#)
 
+
+简体中文 | [English](README.en.md)
 > DeepSeek Harness（dsh）的安卓客户端 + 电脑端宿主插件，**一套程序两半**：
 > 手机端 `app/`（DSHGO APK）与电脑端 `dshgo-connector/`（DeepSeek Harness 插件），同仓库发布、同版本号。
 > 支持**一键登录云端 DSH**、**自定义局域网地址**、**会话消息推送通知**、**文件选择上传**、横竖屏自适应与**全新自绘矢量图标**。
@@ -41,21 +43,30 @@
 
 ## 一、直接下载
 
-**发布页**：<https://github.com/bjtintin1986/DSHGO/releases/tag/v1.3.3>
+**发布页**：<https://github.com/bjtintin1986/DSHGO/releases>
+
+**国内镜像（同步）**：
+
+- Gitee：<https://gitee.com/tintin1986/DSHGO>
+- GitCode：<https://gitcode.com/tintin1986/DSHGO>
+- CNB：<https://cnb.cool/tintin1986/DSHGO>
+
+### 1. 安卓客户端（手机装这个）
 
 | 文件 | 说明 |
 |---|---|
-| `dshgo-1.3.3.apk` | 安卓客户端安装包（8.3 MB，Android 8.0+，debug 签名可直接装） |
-| `dshgo-connector-1.3.3.tgz` | DeepSeek Harness 宿主插件安装包（5.6 KB，含 `index.js`、`cordis.patch.yml`、`locale/`、`icon.svg`、`docs/`） |
-
-**手机安装**：
+| `dshgo-1.3.4.apk` | 安卓客户端安装包（8.7 MB，Android 8.0+，debug 签名可直接装） |
 
 ```bash
-adb install -r dshgo-1.3.3.apk
+adb install -r dshgo-1.3.4.apk
 # 或把 apk 传进手机，点开直接安装
 ```
 
-**电脑端插件安装**：
+### 2. DSH 宿主插件（电脑装这个）
+
+| 文件 | 说明 |
+|---|---|
+| `dshgo-connector-1.3.3.tgz` | DeepSeek Harness 宿主插件安装包（5.6 KB，含 `index.js`、`client.js`、`cordis.patch.yml`、`locale/`、`icon.svg`、`docs/`） |
 
 ```bash
 dsh plugin --profile desktop add ./dshgo-connector-1.3.3.tgz
