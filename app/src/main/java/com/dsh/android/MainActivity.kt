@@ -19,6 +19,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -81,12 +82,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -222,6 +225,7 @@ private const val WEBVIEW_POLYFILL_JS = "(function(){" +
     "})();"
 
 private const val AUTO_PAIR_JS = "(function(){if(window.__dshgoPairTried)return;window.__dshgoPairTried=1;setTimeout(function(){var ns=document.querySelectorAll('button,[role=button],a,div,span');for(var i=0;i<ns.length;i++){var el=ns[i];if((el.textContent||'').trim()==='\\u7533\\u8bf7\\u914d\\u5bf9'){el.click();return;}}},1800);})();"
+private const val SESSION_READY_JS = "(function(){try{var t=(document.body&&document.body.innerText)||'';return (t.indexOf('\\u65b0\\u4f1a\\u8bdd')>=0||t.indexOf('\\u63a2\\u7d22\\u672a\\u81f3\\u4e4b\\u5883')>=0)?'1':'0';}catch(e){return '0';}})();"
 private const val CARET_FIX_JS = "(function(){if(window.__dshCaretFix)return;window.__dshCaretFix=1;document.addEventListener('input',function(e){var t=e.target;if(!t||!t.tagName)return;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;try{if(t.selectionStart===0&&t.value&&t.value.length>0){t.setSelectionRange(t.value.length,t.value.length);}}catch(err){}},true);})();"
 
 internal fun normalizeUrl(raw: String): String? {
@@ -244,6 +248,7 @@ private fun DshApp(deepLink: String? = null) {
     val prefs = remember { ctx.getSharedPreferences("dsh_prefs", Context.MODE_PRIVATE) }
     var url by rememberSaveable { mutableStateOf(prefs.getString("server_url", "") ?: "") }
     var connected by rememberSaveable { mutableStateOf(!prefs.getString("server_url", null).isNullOrBlank()) }
+    var entering by rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(deepLink) {
         if (!deepLink.isNullOrBlank()) {
             val normalized = normalizeUrl(deepLink)
@@ -268,12 +273,14 @@ private fun DshApp(deepLink: String? = null) {
                         val cloud = cloudEntryUrl()
                         prefs.edit().putString("server_url", cloud).apply()
                         url = cloud
+                        entering = true
                         connected = true
                     }
                 )
             } else {
-                BrowserScreen(url = url, onChangeServer = {
+                BrowserScreen(url = url, entering = entering, onEntered = { entering = false }, onChangeServer = {
                     prefs.edit().remove("server_url").apply()
+                    entering = false
                     connected = false
                 })
             }
@@ -348,10 +355,11 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                             label = { Text("配对码（6 位数字）", fontWeight = FontWeight.SemiBold) },
                             placeholder = { Text("电脑插件面板里的 6 位码") },
                             textStyle = TextStyle(
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 fontFamily = FontFamily.Monospace,
-                                letterSpacing = 6.sp,
+                                letterSpacing = 10.sp,
+                                textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.primary
                             ),
                             singleLine = true,
@@ -495,7 +503,7 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
+internal fun BrowserScreen(url: String, entering: Boolean = false, onEntered: () -> Unit = {}, onChangeServer: () -> Unit) {
     val ctx = LocalContext.current
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
@@ -529,6 +537,19 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
             isLoading = true
             webView?.loadUrl(url)
         }
+    }
+
+    LaunchedEffect(entering, webView) {
+        var ticks = 0
+        while (entering && ticks < 45) {
+            val w = webView
+            if (w != null) {
+                w.evaluateJavascript(SESSION_READY_JS) { v -> if (v != null && v.contains("1")) onEntered() }
+            }
+            delay(900)
+            ticks += 1
+        }
+        if (entering) onEntered()
     }
 
     BackHandler {
@@ -605,6 +626,7 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                                     val desc = errorResponse?.description?.toString() ?: "无法连接"
                                     error = "$desc\n请检查地址是否正确，以及手机能否访问该地址"
                                     isLoading = false
+                                    onEntered()
                                 }
                             }
                         }
@@ -672,6 +694,30 @@ internal fun BrowserScreen(url: String, onChangeServer: () -> Unit) {
                         shape = RoundedCornerShape(14.dp),
                         onClick = onChangeServer
                     ) { Text("修改地址") }
+                }
+            }
+            if (entering) {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(Modifier.height(18.dp))
+                        Text(
+                            "正在进入会话…",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "正在自动配对并登录你的 DSH 主机，几秒后进入工作区",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        TextButton(onClick = onEntered) { Text("跳过等待") }
+                    }
                 }
             }
         }

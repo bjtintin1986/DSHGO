@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.widget.RemoteViews
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -103,13 +104,15 @@ class PushService : Service() {
             lastId = id
             val title = m.optString("title", "Capy")
             val body = m.optString("body", "")
+            val rv = RemoteViews(packageName, R.layout.notification_center)
+            rv.setTextViewText(R.id.n_title, title)
+            rv.setTextViewText(R.id.n_body, body)
             val n = builder(CHANNEL_EVENTS)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(Notification.BigTextStyle().bigText(body))
                 .setSmallIcon(R.drawable.ic_stat_dsh)
                 .setAutoCancel(true)
                 .setContentIntent(openAppIntent())
+                .setCustomContentView(rv)
+                .setCustomBigContentView(rv)
                 .build()
             nm.notify(id.toInt(), n)
         }
