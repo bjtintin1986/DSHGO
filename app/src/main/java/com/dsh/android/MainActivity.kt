@@ -164,6 +164,13 @@ internal fun cloudEntryUrl(): String {
     return String(bytes, Charsets.UTF_8)
 }
 
+internal fun pairVerifyUrl(code: String): String {
+    val entry = cloudEntryUrl()
+    val base = entry.substringBefore("/?k=")
+    val key = entry.substringAfter("?k=")
+    return "$base/__paircode?k=$key&code=$code"
+}
+
 private const val CARET_FIX_JS = "(function(){if(window.__dshCaretFix)return;window.__dshCaretFix=1;document.addEventListener('input',function(e){var t=e.target;if(!t||!t.tagName)return;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;try{if(t.selectionStart===0&&t.value&&t.value.length>0){t.setSelectionRange(t.value.length,t.value.length);}}catch(err){}},true);})();"
 
 internal fun normalizeUrl(raw: String): String? {
@@ -227,6 +234,31 @@ private fun DshApp(deepLink: String? = null) {
 internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemote: () -> Unit = {}) {
     var input by rememberSaveable { mutableStateOf(initialUrl) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var pairCode by rememberSaveable { mutableStateOf("") }
+    var verifyingPair by remember { mutableStateOf(false) }
+
+    LaunchedEffect(verifyingPair) {
+        if (verifyingPair) {
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    val conn = java.net.URL(pairVerifyUrl(pairCode)).openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 8000
+                    conn.readTimeout = 8000
+                    val text = conn.inputStream.bufferedReader().use { it.readText() }
+                    conn.disconnect()
+                    text.contains("\"ok\":true")
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            verifyingPair = false
+            if (ok) {
+                onRemote()
+            } else {
+                error = "配对码不正确或已过期，请到电脑的 DSH 设置 → DSHGO 手机配对 里换一个新码"
+            }
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
@@ -292,6 +324,39 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = pairCode,
+                            onValueChange = {
+                                pairCode = it.filter { c -> c.isDigit() }.take(6)
+                                error = null
+                            },
+                            label = { Text("配对码") },
+                            placeholder = { Text("电脑插件面板里的 6 位码") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Button(
+                            onClick = {
+                                if (pairCode.length < 6) {
+                                    error = "请填写 6 位配对码"
+                                } else {
+                                    verifyingPair = true
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.height(56.dp)
+                        ) {
+                            Text("配对")
+                        }
+                    }
                     Spacer(Modifier.height(18.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
