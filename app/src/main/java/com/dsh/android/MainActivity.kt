@@ -391,8 +391,15 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                                 pairCode = it.filter { c -> c.isDigit() }.take(6)
                                 error = null
                             },
-                            label = { Text("配对码（6 位数字）", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
-                            placeholder = { Text("电脑插件面板里的 6 位码", fontSize = 18.sp) },
+                            placeholder = {
+                                Text(
+                                    "配对码（6 位数字）",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
                             textStyle = TextStyle(
                                 fontSize = 36.sp,
                                 fontWeight = FontWeight.Black,
@@ -447,8 +454,19 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                                 input = it
                                 error = null
                             },
-                            label = { Text("电脑 DSH 地址") },
-                            placeholder = { Text("http://192.168.1.2:3080") },
+                            placeholder = {
+                                Text(
+                                    "电脑 DSH 地址",
+                                    fontSize = 16.sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            textStyle = TextStyle(
+                                fontSize = 16.sp,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),

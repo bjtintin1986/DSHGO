@@ -35,6 +35,7 @@ window.__ModuleLoader__.load({
       .dshgo-hint { font-size: 12px; color: #8aa0c6; line-height: 1.7; margin: 0; text-align: center; }
       .dshgo-meta { font-size: 11px; color: #7b8fb3; margin-top: 8px; text-align: center; }
       .dshgo-note { font-size: 12px; color: #9fb4d6; margin-top: 8px; text-align: center; }
+      .dshgo-alert { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,180,84,.14); border: 1px solid rgba(255,180,84,.55); color: #ffcf8a; font-size: 12px; line-height: 1.6; text-align: center; }
     `
 
     function Panel() {
@@ -114,7 +115,14 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dshgo-meta' }, '10 分钟内有效')
         ),
         h('p', { className: 'dshgo-hint' }, '在手机 DSHGO 首页的「配对码」框里输入上面这 6 位数字，点「配对」即可自动进入会话。'),
-        h('div', { className: 'dshgo-note' }, status)
+        h('div', { className: 'dshgo-note' }, status),
+        state && state.recentPair
+          ? h(
+              'div',
+              { className: 'dshgo-alert' },
+              '有设备正在连接：配对码 ' + state.recentPair.code + '（已自动批准）。若不是本人操作，请点「换一个码」并检查谁在用你的手机。'
+            )
+          : null
       )
     }
 

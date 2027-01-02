@@ -331,6 +331,11 @@ export function apply(ctx, config = {}) {
     }
     try {
       for (const row of pairing.list()) {
+        if (row.code && (row.code !== pairState.lastCode || Date.now() - pairState.lastAt > 60000)) {
+          pairState.lastCode = String(row.code)
+          pairState.lastAt = Date.now()
+          say(`phone connection request: pairing ${row.code} (auto-approving)`)
+        }
         const result = pairing.decide(row.id, 'allow')
         if (result === 'approved') {
           pairState.approved += 1
@@ -351,7 +356,7 @@ export function apply(ctx, config = {}) {
 }
 
 const API_PREFIX = '/api/dshgo'
-const pairState = { code: '', exp: 0, approved: 0, warned: '' }
+const pairState = { code: '', exp: 0, approved: 0, warned: '', lastCode: '', lastAt: 0 }
 let remoteSvc
 
 function getRemote(ctx) {
@@ -387,6 +392,9 @@ function createApi(ctx, status, cfg) {
           ...status(),
           pairing: !!pairing,
           approved: pairState.approved,
+          recentPair: pairState.lastCode && Date.now() - pairState.lastAt < 60000
+            ? { code: pairState.lastCode, ageMs: Date.now() - pairState.lastAt }
+            : null,
         })
       }
       return send(404, { error: 'not found' })
