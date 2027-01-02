@@ -41,7 +41,7 @@ async function fetchRelays() {
         if (!host) continue
         const httpPort = Number(item.httpPort) || 30001
         out.push({
-          sshHost: host,
+          sshHost: String(item?.sshHost || '').trim() || host,
           sshUser: item.sshUser || 'administrator',
           sshPort: Number(item.sshPort) || 22,
           remotePort: Number(item.remotePort) || 20001,
