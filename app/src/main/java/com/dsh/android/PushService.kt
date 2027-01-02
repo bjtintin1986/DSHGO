@@ -21,12 +21,16 @@ class PushService : Service() {
     private var stopped = false
     @Volatile
     private var linkNotified = false
+    @Volatile
+    private var ticks = 0
 
     private val poll = object : Runnable {
         override fun run() {
             if (stopped) return
             Thread {
                 try {
+                    if (ticks % 20 == 0) RelayConfig.refresh(applicationContext)
+                    ticks += 1
                     fetchOnce()
                 } catch (_: Exception) {
                 }

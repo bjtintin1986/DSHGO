@@ -4,19 +4,19 @@
     "force": false,
     "minVersion": "1.3.0",
     "urls": {
-      "cnb": "https://cnb.cool/tintin1986/DSHGO/-/releases/download/v1.3.8/dshgo-1.3.8.apk",
-      "gitcode": "https://gitcode.com/tintin1986/DSHGO/releases/download/v1.3.8/dshgo-1.3.8.apk",
-      "gitee": "https://gitee.com/bjtintin1986/DSHGO/releases/download/v1.3.8/dshgo-1.3.8.apk",
-      "github": "https://github.com/bjtintin1986/DSHGO/releases/download/v1.3.8/dshgo-1.3.8.apk"
+      "cnb": "https://cnb.cool/tintin1986/DSHGO/-/releases/download/v1.3.9/dshgo-1.3.9.apk",
+      "gitcode": "https://gitcode.com/tintin1986/DSHGO/releases/download/v1.3.9/dshgo-1.3.9.apk",
+      "gitee": "https://gitee.com/bjtintin1986/DSHGO/releases/download/v1.3.9/dshgo-1.3.9.apk",
+      "github": "https://github.com/bjtintin1986/DSHGO/releases/download/v1.3.9/dshgo-1.3.9.apk"
     }
   },
   "plugin": {
-    "version": "1.3.7",
+    "version": "1.3.8",
     "urls": {
-      "cnb": "https://cnb.cool/tintin1986/DSHGO/-/releases/download/v1.3.7/dshgo-connector-1.3.7.tgz",
-      "gitcode": "https://gitcode.com/tintin1986/DSHGO/releases/download/v1.3.7/dshgo-connector-1.3.7.tgz",
-      "gitee": "https://gitee.com/bjtintin1986/DSHGO/releases/download/v1.3.7/dshgo-connector-1.3.7.tgz",
-      "github": "https://github.com/bjtintin1986/DSHGO/releases/download/v1.3.7/dshgo-connector-1.3.7.tgz"
+      "cnb": "https://cnb.cool/tintin1986/DSHGO/-/releases/download/v1.3.9/dshgo-connector-1.3.8.tgz",
+      "gitcode": "https://gitcode.com/tintin1986/DSHGO/releases/download/v1.3.9/dshgo-connector-1.3.8.tgz",
+      "gitee": "https://gitee.com/bjtintin1986/DSHGO/releases/download/v1.3.9/dshgo-connector-1.3.8.tgz",
+      "github": "https://github.com/bjtintin1986/DSHGO/releases/download/v1.3.9/dshgo-connector-1.3.8.tgz"
     }
   }
 }

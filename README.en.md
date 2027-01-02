@@ -188,6 +188,11 @@ gradle recordPaparazziDebug
 
 ## 12. Changelog
 
+### v1.3.9
+- Relay addresses now come from dsh.hubgeek.top: both the app and the plugin fetch dshgo-relays.json on startup and walk the list, falling over to the next relay when one is unreachable (multi-IP redundancy)
+- If the feed is unreachable the last cached list is used, then the built-in default
+- Plugin v1.3.8: the tunnel rotates through the relay list; a short-lived exit (<15s) switches to the next relay and the list is refreshed before each start
+
 ### v1.3.8
 - Optional vs forced updates: when latest.json's app.force or app.minVersion triggers, the app auto-downloads and launches the installer on startup; otherwise it shows a confirm dialog (Update now / Later)
 - Silent update check runs once at startup; the manual 检查更新 button still works

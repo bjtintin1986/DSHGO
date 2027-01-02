@@ -176,6 +176,7 @@ private const val CLOUD_ENTRY_HEX =
     "687474703a2f2f3133342e3137352e3133342e3137333a33303030312f3f6b3d42463532303039354230"
 
 internal fun cloudEntryUrl(): String {
+    RelayConfig.current()?.let { return it }
     val bytes = ByteArray(CLOUD_ENTRY_HEX.length / 2) { i ->
         CLOUD_ENTRY_HEX.substring(i * 2, i * 2 + 2).toInt(16).toByte()
     }
@@ -250,6 +251,10 @@ private fun DshApp(deepLink: String? = null) {
     var url by rememberSaveable { mutableStateOf(prefs.getString("server_url", "") ?: "") }
     var connected by rememberSaveable { mutableStateOf(!prefs.getString("server_url", null).isNullOrBlank()) }
     var entering by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { RelayConfig.refresh(ctx) }
+    }
     androidx.compose.runtime.LaunchedEffect(deepLink) {
         if (!deepLink.isNullOrBlank()) {
             val normalized = normalizeUrl(deepLink)
@@ -271,11 +276,13 @@ private fun DshApp(deepLink: String? = null) {
                         connected = true
                     },
                     onRemote = {
-                        val cloud = cloudEntryUrl()
-                        prefs.edit().putString("server_url", cloud).apply()
-                        url = cloud
-                        entering = true
-                        connected = true
+                        scope.launch {
+                            val cloud = withContext(Dispatchers.IO) { RelayConfig.refresh(ctx) } ?: cloudEntryUrl()
+                            prefs.edit().putString("server_url", cloud).apply()
+                            url = cloud
+                            entering = true
+                            connected = true
+                        }
                     }
                 )
             } else {

@@ -23,6 +23,40 @@ const DEFAULTS = {
 }
 
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
+const RELAY_FEEDS = [
+  'http://dsh.hubgeek.top/dshgo-relays.json',
+  'https://key.hubgeek.top/dshgo-relays.json',
+]
+
+async function fetchRelays() {
+  for (const feed of RELAY_FEEDS) {
+    try {
+      const res = await fetch(feed, { signal: AbortSignal.timeout(5000) })
+      if (!res.ok) continue
+      const j = await res.json()
+      const list = Array.isArray(j?.relays) ? j.relays : []
+      const out = []
+      for (const item of list) {
+        const host = String(item?.host ?? '').trim()
+        if (!host) continue
+        const httpPort = Number(item.httpPort) || 30001
+        out.push({
+          sshHost: host,
+          sshUser: item.sshUser || 'administrator',
+          sshPort: Number(item.sshPort) || 22,
+          remotePort: Number(item.remotePort) || 20001,
+          relayUrl: 'http://' + host + ':' + httpPort,
+          gateKey: item.gateKey || j.gateKey || '',
+        })
+      }
+      if (out.length) return out
+    } catch {
+      /* try next feed */
+    }
+  }
+  return []
+}
+
 const UPDATE_FEEDS = [
   'https://cnb.cool/tintin1986/DSHGO/-/git/raw/main/latest.json',
   'https://gitcode.com/tintin1986/DSHGO/-/raw/main/latest.json',
@@ -92,6 +126,7 @@ function sshArgs(cfg, port) {
     '-o', 'ExitOnForwardFailure=yes',
     '-o', 'StrictHostKeyChecking=no',
     '-i', cfg.sshKey,
+    '-p', String(cfg.sshPort || 22),
     '-R', `${cfg.remotePort}:127.0.0.1:${port}`,
     `${cfg.sshUser}@${cfg.sshHost}`,
   ]
@@ -153,6 +188,38 @@ export function apply(ctx, config = {}) {
   let watch = null
   let stopped = false
   let activePort = 0
+  let startedAt = 0
+  let relayIndex = 0
+  const pinnedHost = typeof config.sshHost === 'string' && config.sshHost.trim() !== ''
+
+  const applyRelay = () => {
+    const r = relayList[relayIndex % relayList.length] || relayList[0]
+    cfg.sshHost = r.sshHost
+    cfg.sshUser = r.sshUser
+    cfg.sshPort = r.sshPort
+    cfg.remotePort = r.remotePort
+    cfg.relayUrl = r.relayUrl
+    if (r.gateKey) cfg.gateKey = r.gateKey
+  }
+
+  const refreshRelays = async () => {
+    if (pinnedHost) return
+    const list = await fetchRelays()
+    if (!list.length) return
+    const same = list.length === relayList.length && list.every((r, i) => r.sshHost === relayList[i].sshHost)
+    relayList = list
+    if (relayIndex >= list.length) relayIndex = 0
+    if (!same) say('relay list from hub: ' + list.map((r) => r.sshHost).join(', '))
+  }
+
+  let relayList = [{
+    sshHost: cfg.sshHost,
+    sshUser: cfg.sshUser,
+    sshPort: Number(cfg.sshPort) || 22,
+    remotePort: Number(cfg.remotePort) || 20001,
+    relayUrl: cfg.relayUrl,
+    gateKey: cfg.gateKey,
+  }]
 
   const schedule = (ms) => {
     if (stopped) return
@@ -178,6 +245,10 @@ export function apply(ctx, config = {}) {
       return
     }
     activePort = port
+    await refreshRelays()
+    if (stopped) return
+    applyRelay()
+    startedAt = Date.now()
     child = spawn('ssh', sshArgs(cfg, port), { stdio: 'ignore', windowsHide: true })
     say(`tunnel up: ${cfg.sshHost}:${cfg.remotePort} -> 127.0.0.1:${port}`)
     child.on('error', (err) => {
@@ -186,8 +257,13 @@ export function apply(ctx, config = {}) {
       schedule(15000)
     })
     child.on('exit', (code) => {
-      say(`tunnel exited (${code})`)
+      const lived = Date.now() - startedAt
+      say(`tunnel exited (${code}) after ${Math.round(lived / 1000)}s`)
       child = null
+      if (relayList.length > 1 && lived < 15000) {
+        relayIndex = (relayIndex + 1) % relayList.length
+        say(`switching relay -> ${relayList[relayIndex].sshHost}`)
+      }
       schedule(cfg.retryMs)
     })
   }
