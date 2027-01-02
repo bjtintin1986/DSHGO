@@ -190,8 +190,6 @@ export function apply(ctx, config = {}) {
   let activePort = 0
   let startedAt = 0
   let relayIndex = 0
-  const pinnedHost = typeof config.sshHost === 'string' && config.sshHost.trim() !== ''
-
   const applyRelay = () => {
     const r = relayList[relayIndex % relayList.length] || relayList[0]
     cfg.sshHost = r.sshHost
@@ -203,9 +201,11 @@ export function apply(ctx, config = {}) {
   }
 
   const refreshRelays = async () => {
-    if (pinnedHost) return
     const list = await fetchRelays()
-    if (!list.length) return
+    if (!list.length) {
+      say('relay hub unreachable, using built-in default')
+      return
+    }
     const same = list.length === relayList.length && list.every((r, i) => r.sshHost === relayList[i].sshHost)
     relayList = list
     if (relayIndex >= list.length) relayIndex = 0
@@ -260,7 +260,7 @@ export function apply(ctx, config = {}) {
       const lived = Date.now() - startedAt
       say(`tunnel exited (${code}) after ${Math.round(lived / 1000)}s`)
       child = null
-      if (relayList.length > 1 && lived < 15000) {
+      if (relayList.length > 1 && code !== 0 && lived < 120000) {
         relayIndex = (relayIndex + 1) % relayList.length
         say(`switching relay -> ${relayList[relayIndex].sshHost}`)
       }
