@@ -290,10 +290,13 @@ private fun DshApp(deepLink: String? = null) {
 
 @Composable
 internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemote: () -> Unit = {}) {
+    val ctx = LocalContext.current
     var input by rememberSaveable { mutableStateOf(initialUrl) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var pairCode by rememberSaveable { mutableStateOf("") }
     var verifyingPair by remember { mutableStateOf(false) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var updateState by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     Box(Modifier.fillMaxSize()) {
@@ -490,7 +493,48 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                TextButton(
+                    enabled = !checkingUpdate,
+                    onClick = {
+                        checkingUpdate = true
+                        updateState = "正在检查更新…"
+                        scope.launch {
+                            val info = withContext(Dispatchers.IO) { fetchLatestUpdate() }
+                            if (info == null) {
+                                updateState = "检查更新失败，请检查网络"
+                            } else if (!isNewerVersion(info.version, currentVersion(ctx))) {
+                                updateState = "已是最新版本 " + currentVersion(ctx)
+                            } else {
+                                updateState = "发现新版本 " + info.version + "，正在下载…"
+                                val file = withContext(Dispatchers.IO) { downloadUpdate(ctx, info) }
+                                if (file == null) {
+                                    updateState = "下载失败，请稍后再试"
+                                } else {
+                                    updateState = "下载完成，正在安装 " + info.version + "…"
+                                    installUpdate(ctx, file)
+                                }
+                            }
+                            checkingUpdate = false
+                        }
+                    }
+                ) { Text("检查更新") }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (updateState.isNotEmpty()) updateState else "当前版本 " + currentVersion(ctx),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
             Text(
                 "界面由 DeepSeek Harness Web UI 提供 · 本 App 仅做移动端容器",
                 style = MaterialTheme.typography.labelSmall,

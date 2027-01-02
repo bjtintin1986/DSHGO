@@ -238,6 +238,11 @@ dshgo-android/
 
 ## 十三、更新日志
 
+### v1.3.7
+- 在线更新：App 登录页「检查更新」→ 读 latest.json（国内 CNB → GitCode，国外 GitHub）→ 下载 APK 并拉起安装
+- 电脑端插件启动及每 6 小时读 latest.json，有新版自动下载 dshgo-connector tgz 覆盖并记日志（重启 DSH 生效）
+- latest.json 放在仓库根目录，四平台各自的下载链接都在里面
+
 ### v1.3.3
 - 新自绘矢量图标（深海军蓝底 + 蓝色 D 环 + 青色 chevron + 橙色下划线），通知栏配同款单色图标
 - 登录页简化：「一键登录云端 DSH」直达，下面是「电脑 DSH 地址 + 连接」

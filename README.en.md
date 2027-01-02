@@ -188,6 +188,11 @@ gradle recordPaparazziDebug
 
 ## 12. Changelog
 
+### v1.3.7
+- Online update: the login page's 检查更新 button reads latest.json (CNB → GitCode in China, GitHub abroad), downloads the APK and launches the installer
+- The host plugin checks latest.json on start and every 6 hours, downloads the new dshgo-connector tgz and replaces itself (restart DSH to apply)
+- latest.json lives at the repo root and lists all four platforms' download URLs
+
 ### v1.3.6
 - Host plugin auto-approves DSH pairing requests (no click needed on the PC)
 - Settings panel shows a single 6-digit pair code; the second match box and request list are gone

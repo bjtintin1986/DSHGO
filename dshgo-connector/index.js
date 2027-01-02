@@ -3,11 +3,12 @@
  * Android app reaches this host's Web UI from anywhere, and serves the pairing
  * panel's API (设置 → DSHGO 手机配对).
  */
-import { execSync, spawn } from 'node:child_process'
-import { appendFileSync, existsSync } from 'node:fs'
+import { execSync, spawn, spawnSync } from 'node:child_process'
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const DEFAULTS = {
   enabled: true,
@@ -19,6 +20,68 @@ const DEFAULTS = {
   relayUrl: 'http://134.175.134.173:30001',
   gateKey: 'BF520095B0',
   retryMs: 5000,
+}
+
+const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
+const UPDATE_FEEDS = [
+  'https://cnb.cool/tintin1986/DSHGO/-/git/raw/main/latest.json',
+  'https://gitcode.com/tintin1986/DSHGO/-/raw/main/latest.json',
+  'https://raw.githubusercontent.com/bjtintin1986/DSHGO/main/latest.json',
+]
+
+function isNewerVersion(remote, current) {
+  const a = String(remote).trim().replace(/^v/, '').split('.').map((n) => Number(n) || 0)
+  const b = String(current).trim().replace(/^v/, '').split('.').map((n) => Number(n) || 0)
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0
+    const y = b[i] || 0
+    if (x !== y) return x > y
+  }
+  return false
+}
+
+async function checkPluginUpdate(say) {
+  try {
+    const current = JSON.parse(readFileSync(path.join(PLUGIN_DIR, 'package.json'), 'utf8')).version
+    for (const feed of UPDATE_FEEDS) {
+      let info
+      try {
+        info = await (await fetch(feed, { signal: AbortSignal.timeout(8000) })).json()
+      } catch {
+        continue
+      }
+      const plugin = info?.plugin
+      if (!plugin?.version) continue
+      if (!isNewerVersion(plugin.version, current)) {
+        say('plugin up to date v' + current)
+        return
+      }
+      const urls = plugin.urls || {}
+      const url = urls.cnb || urls.gitcode || urls.gitee || urls.github || Object.values(urls)[0]
+      if (!url) return
+      const res = await fetch(url, { signal: AbortSignal.timeout(60000) })
+      if (!res.ok) throw new Error('download failed ' + res.status)
+      const buf = Buffer.from(await res.arrayBuffer())
+      const tmp = path.join(os.tmpdir(), 'dshgo-connector-update-' + Date.now())
+      mkdirSync(tmp, { recursive: true })
+      const tgz = path.join(tmp, 'plugin.tgz')
+      writeFileSync(tgz, buf)
+      const out = spawnSync('tar', ['-xzf', tgz, '-C', tmp], { windowsHide: true })
+      if (out.status !== 0) throw new Error('tar extract failed')
+      for (const f of ['index.js', 'client.js', 'package.json', 'cordis.patch.yml', 'icon.svg', 'README.md']) {
+        const src = path.join(tmp, f)
+        if (existsSync(src)) copyFileSync(src, path.join(PLUGIN_DIR, f))
+      }
+      for (const d of ['locale', 'docs']) {
+        const src = path.join(tmp, d)
+        if (existsSync(src)) cpSync(src, path.join(PLUGIN_DIR, d), { recursive: true, force: true })
+      }
+      say(`plugin updated ${current} -> ${plugin.version}; restart DSH to apply`)
+      return
+    }
+  } catch (err) {
+    say('plugin update check failed: ' + (err?.message ?? err))
+  }
 }
 
 function sshArgs(cfg, port) {
@@ -204,6 +267,11 @@ export function apply(ctx, config = {}) {
   }, 2000)
   approver.unref?.()
   ctx.on?.('dispose', () => clearInterval(approver))
+
+  void checkPluginUpdate(say)
+  const updater = setInterval(() => void checkPluginUpdate(say), 6 * 60 * 60 * 1000)
+  updater.unref?.()
+  ctx.on?.('dispose', () => clearInterval(updater))
 }
 
 const API_PREFIX = '/api/dshgo'
