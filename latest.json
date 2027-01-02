@@ -1,13 +1,13 @@
 {
   "app": {
-    "version": "1.3.10",
+    "version": "1.4.0",
     "force": false,
     "minVersion": "1.3.0",
     "urls": {
-      "cnb": "https://cnb.cool/tintin1986/DSHGO/-/releases/download/v1.3.10/dshgo-1.3.10.apk",
-      "gitcode": "https://gitcode.com/tintin1986/DSHGO/releases/download/v1.3.10/dshgo-1.3.10.apk",
-      "gitee": "https://gitee.com/bjtintin1986/DSHGO/releases/download/v1.3.10/dshgo-1.3.10.apk",
-      "github": "https://github.com/bjtintin1986/DSHGO/releases/download/v1.3.10/dshgo-1.3.10.apk"
+      "cnb": "https://cnb.cool/tintin1986/DSHGO/-/releases/download/v1.4.0/dshgo-1.4.0.apk",
+      "gitcode": "https://gitcode.com/tintin1986/DSHGO/releases/download/v1.4.0/dshgo-1.4.0.apk",
+      "gitee": "https://gitee.com/bjtintin1986/DSHGO/releases/download/v1.4.0/dshgo-1.4.0.apk",
+      "github": "https://github.com/bjtintin1986/DSHGO/releases/download/v1.4.0/dshgo-1.4.0.apk"
     }
   },
   "plugin": {
