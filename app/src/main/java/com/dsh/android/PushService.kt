@@ -19,6 +19,8 @@ class PushService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     @Volatile
     private var stopped = false
+    @Volatile
+    private var linkNotified = false
 
     private val poll = object : Runnable {
         override fun run() {
@@ -80,7 +82,7 @@ class PushService : Service() {
     private fun foregroundNotification(): Notification =
         builder(CHANNEL_SERVICE)
             .setContentTitle("DSHGO 运行中")
-            .setContentText("中继链路已连接")
+            .setContentText("正在监听 DeepSeek Harness 会话信息")
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setContentIntent(openAppIntent())
             .setOngoing(true)
@@ -95,6 +97,11 @@ class PushService : Service() {
         conn.readTimeout = 8000
         val text = conn.inputStream.bufferedReader().use { it.readText() }
         conn.disconnect()
+        val nmLink = getSystemService(NotificationManager::class.java)
+        if (!linkNotified) {
+            linkNotified = true
+            postCentered(nmLink, LINK_ID, "中继链路已连接", "")
+        }
         val messages = JSONObject(text).optJSONArray("messages") ?: return
         val nm = getSystemService(NotificationManager::class.java)
         for (i in 0 until messages.length()) {
@@ -104,25 +111,30 @@ class PushService : Service() {
             lastId = id
             val title = m.optString("title", "DSHGO")
             val body = m.optString("body", "")
-            val rv = RemoteViews(packageName, R.layout.notification_center)
-            rv.setTextViewText(R.id.n_title, title)
-            rv.setTextViewText(R.id.n_body, body)
-            val n = builder(CHANNEL_EVENTS)
-                .setSmallIcon(R.drawable.ic_stat_dsh)
-                .setAutoCancel(true)
-                .setContentIntent(openAppIntent())
-                .setCustomContentView(rv)
-                .setCustomBigContentView(rv)
-                .build()
-            nm.notify(id.toInt(), n)
+            postCentered(nm, id.toInt(), title, body)
         }
         prefs.edit().putLong("push_last_id", lastId).apply()
+    }
+
+    private fun postCentered(nm: NotificationManager, id: Int, title: String, body: String) {
+        val rv = RemoteViews(packageName, R.layout.notification_center)
+        rv.setTextViewText(R.id.n_title, title)
+        rv.setTextViewText(R.id.n_body, body)
+        val n = builder(CHANNEL_EVENTS)
+            .setSmallIcon(R.drawable.ic_stat_dsh)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent())
+            .setCustomContentView(rv)
+            .setCustomBigContentView(rv)
+            .build()
+        nm.notify(id, n)
     }
 
     companion object {
         const val CHANNEL_EVENTS = "capy_events"
         const val CHANNEL_SERVICE = "dshgo_service"
         const val FOREGROUND_ID = 1001
+        const val LINK_ID = 1002
         const val POLL_INTERVAL_MS = 15000L
     }
 }
