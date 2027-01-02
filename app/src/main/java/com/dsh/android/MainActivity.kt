@@ -20,6 +20,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -352,13 +353,13 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                                 pairCode = it.filter { c -> c.isDigit() }.take(6)
                                 error = null
                             },
-                            label = { Text("配对码（6 位数字）", fontWeight = FontWeight.SemiBold) },
-                            placeholder = { Text("电脑插件面板里的 6 位码") },
+                            label = { Text("配对码（6 位数字）", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+                            placeholder = { Text("电脑插件面板里的 6 位码", fontSize = 18.sp) },
                             textStyle = TextStyle(
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.Black,
                                 fontFamily = FontFamily.Monospace,
-                                letterSpacing = 10.sp,
+                                letterSpacing = 12.sp,
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.primary
                             ),
@@ -367,13 +368,13 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                                 unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                                focusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                                unfocusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
+                                focusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                unfocusedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f),
                                 focusedLabelColor = MaterialTheme.colorScheme.primary,
                                 unfocusedLabelColor = MaterialTheme.colorScheme.primary
                             ),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f).height(72.dp)
+                            modifier = Modifier.weight(1f).height(88.dp).border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                         )
                         Spacer(Modifier.width(10.dp))
                         Button(

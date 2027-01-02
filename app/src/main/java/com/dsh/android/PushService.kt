@@ -81,7 +81,7 @@ class PushService : Service() {
 
     private fun foregroundNotification(): Notification =
         builder(CHANNEL_SERVICE)
-            .setContentTitle("DSHGO 运行中")
+            .setContentTitle("DshGo 运行中")
             .setContentText("正在监听 DeepSeek Harness 会话信息")
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setContentIntent(openAppIntent())
@@ -120,6 +120,7 @@ class PushService : Service() {
         val rv = RemoteViews(packageName, R.layout.notification_center)
         rv.setTextViewText(R.id.n_title, title)
         rv.setTextViewText(R.id.n_body, body)
+        rv.setViewVisibility(R.id.n_body, if (body.isBlank()) android.view.View.GONE else android.view.View.VISIBLE)
         val n = builder(CHANNEL_EVENTS)
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setAutoCancel(true)
