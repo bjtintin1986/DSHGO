@@ -238,6 +238,10 @@ dshgo-android/
 
 ## 十三、更新日志
 
+### v1.3.8
+- 普通更新与强制更新分离：`latest.json` 的 `app.force` 或 `app.minVersion` 命中时，App 启动后自动下载并拉起安装（强制更新）；否则只弹确认框（立即更新 / 稍后）
+- App 启动时静默检查一次更新，手动「检查更新」照旧可用
+
 ### v1.3.7
 - 在线更新：App 登录页「检查更新」→ 读 latest.json（国内 CNB → GitCode，国外 GitHub）→ 下载 APK 并拉起安装
 - 电脑端插件启动及每 6 小时读 latest.json，有新版自动下载 dshgo-connector tgz 覆盖并记日志（重启 DSH 生效）

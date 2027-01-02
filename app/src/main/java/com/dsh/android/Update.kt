@@ -11,7 +11,10 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-internal data class UpdateInfo(val version: String, val url: String)
+internal data class UpdateInfo(val version: String, val url: String, val force: Boolean = false, val minVersion: String = "")
+
+internal fun shouldForceUpdate(info: UpdateInfo, current: String): Boolean =
+    info.force || (info.minVersion.isNotEmpty() && isNewerVersion(info.minVersion, current))
 
 private val UPDATE_FEEDS = listOf(
     "https://cnb.cool/tintin1986/DSHGO/-/git/raw/main/latest.json",
@@ -60,7 +63,14 @@ internal fun fetchLatestUpdate(): UpdateInfo? {
             val url = listOf("cnb", "gitcode", "gitee", "github")
                 .mapNotNull { urls.optString(it, "").takeIf { u -> u.startsWith("http") } }
                 .firstOrNull() ?: continue
-            if (version.isNotEmpty()) return UpdateInfo(version, url)
+            if (version.isNotEmpty()) {
+                return UpdateInfo(
+                    version = version,
+                    url = url,
+                    force = json.optBoolean("force", false),
+                    minVersion = json.optString("minVersion", "")
+                )
+            }
         } catch (_: Exception) {
         }
     }

@@ -188,6 +188,10 @@ gradle recordPaparazziDebug
 
 ## 12. Changelog
 
+### v1.3.8
+- Optional vs forced updates: when latest.json's app.force or app.minVersion triggers, the app auto-downloads and launches the installer on startup; otherwise it shows a confirm dialog (Update now / Later)
+- Silent update check runs once at startup; the manual 检查更新 button still works
+
 ### v1.3.7
 - Online update: the login page's 检查更新 button reads latest.json (CNB → GitCode in China, GitHub abroad), downloads the APK and launches the installer
 - The host plugin checks latest.json on start and every 6 hours, downloads the new dshgo-connector tgz and replaces itself (restart DSH to apply)

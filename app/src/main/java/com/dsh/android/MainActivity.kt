@@ -41,6 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -297,7 +298,35 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
     var verifyingPair by remember { mutableStateOf(false) }
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateState by remember { mutableStateOf("") }
+    var pendingUpdate by remember { mutableStateOf<UpdateInfo?>(null) }
     val scope = rememberCoroutineScope()
+
+    fun runUpdate(info: UpdateInfo) {
+        checkingUpdate = true
+        updateState = "发现新版本 " + info.version + "，正在下载…"
+        scope.launch {
+            val file = withContext(Dispatchers.IO) { downloadUpdate(ctx, info) }
+            checkingUpdate = false
+            if (file == null) {
+                updateState = "下载失败，请稍后再试"
+            } else {
+                updateState = "下载完成，正在安装 " + info.version + "…"
+                installUpdate(ctx, file)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val info = withContext(Dispatchers.IO) { fetchLatestUpdate() } ?: return@LaunchedEffect
+        val cur = currentVersion(ctx)
+        if (!isNewerVersion(info.version, cur)) return@LaunchedEffect
+        if (shouldForceUpdate(info, cur)) {
+            updateState = "检测到强制更新，正在自动更新到 " + info.version + "…"
+            runUpdate(info)
+        } else {
+            pendingUpdate = info
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
@@ -507,19 +536,17 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                             val info = withContext(Dispatchers.IO) { fetchLatestUpdate() }
                             if (info == null) {
                                 updateState = "检查更新失败，请检查网络"
+                                checkingUpdate = false
                             } else if (!isNewerVersion(info.version, currentVersion(ctx))) {
                                 updateState = "已是最新版本 " + currentVersion(ctx)
+                                checkingUpdate = false
+                            } else if (shouldForceUpdate(info, currentVersion(ctx))) {
+                                runUpdate(info)
                             } else {
-                                updateState = "发现新版本 " + info.version + "，正在下载…"
-                                val file = withContext(Dispatchers.IO) { downloadUpdate(ctx, info) }
-                                if (file == null) {
-                                    updateState = "下载失败，请稍后再试"
-                                } else {
-                                    updateState = "下载完成，正在安装 " + info.version + "…"
-                                    installUpdate(ctx, file)
-                                }
+                                updateState = ""
+                                checkingUpdate = false
+                                pendingUpdate = info
                             }
-                            checkingUpdate = false
                         }
                     }
                 ) { Text("检查更新") }
@@ -541,6 +568,26 @@ internal fun SetupScreen(initialUrl: String, onConnect: (String) -> Unit, onRemo
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    pendingUpdate?.let { info ->
+        AlertDialog(
+            onDismissRequest = { if (!checkingUpdate) pendingUpdate = null },
+            title = { Text("发现新版本 " + info.version) },
+            text = { Text("是否立即下载并安装？") },
+            confirmButton = {
+                TextButton(
+                    enabled = !checkingUpdate,
+                    onClick = {
+                        pendingUpdate = null
+                        runUpdate(info)
+                    }
+                ) { Text(if (checkingUpdate) "下载中…" else "立即更新") }
+            },
+            dismissButton = {
+                TextButton(enabled = !checkingUpdate, onClick = { pendingUpdate = null }) { Text("稍后") }
+            }
+        )
     }
 }
 
